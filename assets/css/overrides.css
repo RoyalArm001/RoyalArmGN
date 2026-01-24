@@ -312,3 +312,82 @@ html.demo [data-action="login"]{
 #panel-photo-link{
   display:none !important;
 }
+
+
+/* Settings: ON/OFF switch */
+.ft-switch-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  padding:10px 12px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.10);
+  background: rgba(0,0,0,.18);
+}
+.ft-switch-text{display:flex; flex-direction:column; gap:2px;}
+.ft-switch-title{font-weight:800; letter-spacing:.2px;}
+.ft-switch-sub{opacity:.78; font-size:12px; line-height:1.2;}
+
+.ft-switch{
+  position:relative;
+  width:54px;
+  height:30px;
+  display:inline-block;
+  flex:0 0 auto;
+}
+.ft-switch input{opacity:0; width:0; height:0;}
+.ft-slider{
+  position:absolute; cursor:pointer;
+  top:0; left:0; right:0; bottom:0;
+  background: rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:999px;
+  transition: .18s ease;
+  box-shadow: inset 0 0 12px rgba(0,0,0,.35);
+}
+.ft-slider:before{
+  content:"";
+  position:absolute;
+  height:24px; width:24px;
+  left:3px; top:2px;
+  background: rgba(255,255,255,.92);
+  border-radius:999px;
+  transition: .18s ease;
+  box-shadow: 0 6px 16px rgba(0,0,0,.35);
+}
+.ft-switch input:checked + .ft-slider{
+  background: rgba(0, 255, 180, .22);
+  border-color: rgba(0, 255, 180, .35);
+}
+.ft-switch input:checked + .ft-slider:before{
+  transform: translateX(23px);
+}
+
+
+/* Desktop title clock */
+#title-banner{display:flex;flex-direction:column;gap:4px;}
+#title-clock{
+  margin-top:2px;
+  align-self:flex-start;
+  font-weight:800;
+  letter-spacing:.6px;
+  font-size:13px;
+  padding:6px 10px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.14);
+  background: rgba(0,0,0,.22);
+  box-shadow: inset 0 0 12px rgba(0,0,0,.35);
+  opacity:.92;
+}
+
+
+/* Admin settings modal: remove fake empty top/bottom and keep scroll inside card */
+.modal-card{
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.set-panels{
+  overflow: visible;
+}

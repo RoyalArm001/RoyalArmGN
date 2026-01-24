@@ -9,6 +9,29 @@
 */
 
 (function () {
+  function ftGetYear(v){
+    const n = parseInt(String(v ?? "").trim(), 10);
+    return Number.isFinite(n) ? n : null;
+  }
+  function ftIsDeceased(p){
+    if (!p) return false;
+
+    // Backward compatibility: respect stored flags if present
+    if (typeof p.deceased === "boolean") return p.deceased;
+    if (typeof p.isDeceased === "boolean") return p.isDeceased;
+    if (typeof p.dead === "boolean") return p.dead;
+
+    const st = String(p.status || "").toLowerCase();
+    if (st === "deceased" || st === "dead" || st === "rip") return true;
+
+    const dy = ftGetYear(p.deathYear ?? p.diedYear ?? p.death ?? p.death_year);
+    if (!dy) return false;
+    const cy = new Date().getFullYear();
+    return dy > 0 && dy <= cy;
+
+  }
+  function ftIsAlive(p){ return !ftIsDeceased(p); }
+
   const NS = "http://www.w3.org/2000/svg";
   const el = (t) => document.createElementNS(NS, t);
 
@@ -62,6 +85,10 @@
   const GAP = { x: 120, y: 260 };
   const SHIFT = { x: 340, y: 520 };
 
+  // Expose shift for pan/zoom auto-fit (mobile-first anchoring)
+  try{ window.FT_TREE_SHIFT = { x: SHIFT.x, y: SHIFT.y }; }catch(e){}
+
+
   // ---------- bubble (guest) ----------
   function ensureBubble() {
     let b = document.getElementById("node-bubble");
@@ -84,7 +111,7 @@
 
     const r = anchorEl.getBoundingClientRect();
     const born = p.birthYear ?? p.birth ?? p.year ?? "—";
-    const died = (p.deceased || p.status === "deceased") ? "Այո" : "Ոչ";
+    const died = (ftIsDeceased(p)) ? "Այո" : "Ոչ";
 
     // parent (father) name
     // IMPORTANT: use AppState as source of truth (so parent/notes don't show stale seed data)
@@ -299,7 +326,51 @@
     const branchesNorm = normalizeBranches(branches);
 
     const { roots, m } = build(people);
-    const root = people.find(p => p.parentId === null) || roots[0];
+
+    // Root selection (stable):
+    // 1) if ft_root_id_v1 exists and matches a person -> use it
+    // 2) else choose among candidates (no valid parent) by max descendants
+    function pickRoot(){
+      let savedId = null;
+      try{ savedId = localStorage.getItem("ft_root_id_v1"); }catch(e){}
+      if(savedId){
+        const s = String(savedId).trim();
+        const found = people.find(p=>p && String(p.id)===s);
+        if(found) return found;
+      }
+
+      // candidates: roots from build() (no parentId or missing parent)
+      const candidates = (Array.isArray(roots) && roots.length) ? roots.slice() : [];
+      if(candidates.length===0) return null;
+      if(candidates.length===1) return candidates[0];
+
+      // descendants count using adjacency map "m"
+      const memo = new Map();
+      const visiting = new Set();
+      function descCount(p){
+        if(!p || !p.id) return 0;
+        const id = String(p.id);
+        if(memo.has(id)) return memo.get(id);
+        if(visiting.has(id)) return 0;
+        visiting.add(id);
+        const node = m.get(id) || p;
+        const kids = (node.__kids || []);
+        let sum = kids.length;
+        for(const k of kids) sum += descCount(k);
+        visiting.delete(id);
+        memo.set(id, sum);
+        return sum;
+      }
+
+      let best = candidates[0], bestN = -1;
+      for(const p of candidates){
+        const n = descCount(p);
+        if(n > bestN){ bestN = n; best = p; }
+      }
+      return best;
+    }
+
+    const root = pickRoot();
     if (!root) return;
 
     layoutBottomUp(root);
@@ -385,9 +456,10 @@
     let nodeIdx = 0;
     depthWalk(root, (p) => {
       const g = el("g");
-      const deceased = (p.deceased || p.status === "deceased" || p.alive === false);
+      const deceased = ftIsDeceased(p);
       g.setAttribute("class", "node" + (deceased ? " deceased" : ""));
-      g.setAttribute("transform", `translate(${SHIFT.x + p.__x},${SHIFT.y + p.__y})`);
+      g.setAttribute("data-person-id", String(p.id));
+g.setAttribute("transform", `translate(${SHIFT.x + p.__x},${SHIFT.y + p.__y})`);
 
       const r = radiusFor(root, p);
       const color = clanColor(branchesNorm, p.clan);

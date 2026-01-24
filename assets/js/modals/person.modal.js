@@ -1,5 +1,20 @@
 // assets/js/modals/person.modal.js
 (function(){
+  function ftGetYear(v){
+    const n = parseInt(String(v ?? "").trim(), 10);
+    return Number.isFinite(n) ? n : null;
+  }
+  function ftIsDeceased(p){
+    if (!p) return false;
+    // Backward compatible: if stored boolean exists, respect it
+    if (typeof p.deceased === "boolean") return p.deceased;
+    const dy = ftGetYear(p.deathYear ?? p.diedYear ?? p.death ?? p.death_year);
+    if (!dy) return false;
+    const cy = new Date().getFullYear();
+    return dy > 0 && dy <= cy;
+  }
+  function ftIsAlive(p){ return !ftIsDeceased(p); }
+
   const $=(s)=>document.querySelector(s);
   // Default avatar is an embedded SVG (works inside SVG/HTML without CORS issues)
   // Default photo is intentionally empty.
@@ -83,9 +98,7 @@
     return {
       name: ($("#m-name").value||"").trim(),
       birthYear: Number.isFinite(b)?b:null,
-      deathYear: Number.isFinite(d)?d:null,
-      deceased: ($("#m-deceased").value==="true"),
-      sex: ($("#m-sex")?.value || "").trim(),
+      deathYear: Number.isFinite(d)?d:null,      sex: ($("#m-sex")?.value || "").trim(),
       photoUrl: ($("#m-photo").value||"").trim(),
       socialUrl: ($("#m-social").value||"").trim(),
       note: ($("#m-note").value||"").trim(),
@@ -109,6 +122,8 @@
     const isMart = mart && parent.id===mart.id;
 
     $("#m-title") && ($("#m-title").textContent = isMart ? "Ավելացնել Ազգ (Մարտիրոսի որդի)" : "Ավելացնել Որդի");
+    const rootBtn=$("#m-set-root");
+    if(rootBtn){ rootBtn.style.display="none"; rootBtn.onclick=null; }
     const wrap=document.getElementById("m-branch-wrap");
     if(wrap) wrap.style.display = (isMart && s.role==="admin") ? "" : "none";
 
@@ -161,8 +176,9 @@
         createdAt: Date.now(),
         birthYear:d.birthYear,
         deathYear:d.deathYear,
-        deceased:d.deceased,
-        sex:d.sex || "",
+        status:(d.deathYear? "deceased":"alive"),
+        deceased: !!d.deathYear,
+sex:d.sex || "",
         photoUrl:(d.photoUrl || ""),
         socialUrl:d.socialUrl,
         note:d.note
@@ -189,6 +205,19 @@
     fillForm(person, person.parentId);
     openModal(true);
 
+    // Allow admin to set this person as Root (Մաթեոս)
+    const rootBtn=$("#m-set-root");
+    if(rootBtn){
+      rootBtn.style.display = (s && s.role==="admin") ? "" : "none";
+      rootBtn.onclick = ()=>{
+        try{ localStorage.setItem("ft_root_id_v1", String(person.id)); }catch(e){}
+        try{ window.dispatchEvent(new Event("ft:people")); }catch(e){}
+        toast("Գլուխը փոխվեց ✅");
+        openModal(false);
+        redraw();
+      };
+    }
+
     $("#m-save").onclick = ()=>{
       const d=readForm();
       if(!d.name){ toast("Անունը պարտադիր է"); return; }
@@ -200,7 +229,8 @@
       arr[idx].name = d.name;
       arr[idx].birthYear = d.birthYear;
       arr[idx].deathYear = d.deathYear;
-      arr[idx].deceased = d.deceased;
+      arr[idx].status = (d.deathYear? "deceased":"alive");
+      arr[idx].deceased = !!d.deathYear;
       arr[idx].sex = (d.sex || "");
       arr[idx].photoUrl = (d.photoUrl || "");
       arr[idx].socialUrl = d.socialUrl;

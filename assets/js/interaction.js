@@ -3,11 +3,13 @@
 
   window.FT.attachPanZoom = function(container, viewport){
     let scale=1, tx=0, ty=0;
+    let hadSaved = false;
     // Persist pan/zoom so adding/editing people does not jump back to center
     const key = "FT_PZ_STATE_V1";
     try{
       const raw = sessionStorage.getItem(key);
       if(raw){
+        hadSaved = true;
         const st = JSON.parse(raw);
         if(st && isFinite(st.scale) && isFinite(st.tx) && isFinite(st.ty)){
           scale = st.scale; tx = st.tx; ty = st.ty;
@@ -31,6 +33,49 @@
         apply();
       }catch(e){}
     }
+
+    function autoFitBottom(opts){
+      opts = opts || {};
+      const padX = Number.isFinite(opts.padX) ? opts.padX : 16;
+      const padTop = Number.isFinite(opts.padTop) ? opts.padTop : 24;
+      const padBottom = Number.isFinite(opts.padBottom) ? opts.padBottom : 110;
+      const onlyZoomOut = (opts.onlyZoomOut !== false);
+
+      try{
+        const bb = viewport.getBBox();
+        if(!bb || !isFinite(bb.width) || !isFinite(bb.height) || bb.width<=0 || bb.height<=0) return;
+
+        const cw = container.clientWidth;
+        const ch = container.clientHeight;
+        const availW = Math.max(50, cw - (padX*2));
+        const availH = Math.max(50, ch - padTop - padBottom);
+
+        let fitScale = Math.min(availW / bb.width, availH / bb.height);
+        if(!isFinite(fitScale) || fitScale<=0) return;
+
+        fitScale = Math.max(0.18, Math.min(2.8, fitScale));
+
+        let targetScale = (hadSaved ? scale : Math.min(scale, 1));
+        if(fitScale < targetScale) targetScale = fitScale;
+
+        if(onlyZoomOut && targetScale > scale) targetScale = scale;
+
+        const sh = (window.FT_TREE_SHIFT && isFinite(window.FT_TREE_SHIFT.x) && isFinite(window.FT_TREE_SHIFT.y))
+          ? window.FT_TREE_SHIFT
+          : { x: (bb.x + bb.width/2), y: (bb.y + bb.height) };
+
+        scale = targetScale;
+
+        const anchorX = cw/2;
+        const anchorY = ch - padBottom;
+
+        tx = anchorX - (sh.x * scale);
+        ty = anchorY - (sh.y * scale);
+
+        apply();
+      }catch(e){}
+    }
+
 
     function reset(){
       scale=1;
@@ -113,6 +158,6 @@
     container.addEventListener("touchend",()=>{ tLast=null; pLast=null; }, {passive:true});
 
     apply();
-    return { reset, centerToContent, zoomIn(){zoomAt(1.15, container.clientWidth/2, container.clientHeight/2);}, zoomOut(){zoomAt(0.87, container.clientWidth/2, container.clientHeight/2);} };
+    return { reset, centerToContent, autoFitBottom, zoomIn(){zoomAt(1.15, container.clientWidth/2, container.clientHeight/2);}, zoomOut(){zoomAt(0.87, container.clientWidth/2, container.clientHeight/2);} };
   };
 })();

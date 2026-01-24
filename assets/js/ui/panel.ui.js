@@ -1,5 +1,20 @@
 // assets/js/ui/panel.ui.js
 (function(){
+  function ftGetYear(v){
+    const n = parseInt(String(v ?? "").trim(), 10);
+    return Number.isFinite(n) ? n : null;
+  }
+  function ftIsDeceased(p){
+    if (!p) return false;
+    // Backward compatible: if stored boolean exists, respect it
+    if (typeof p.deceased === "boolean") return p.deceased;
+    const dy = ftGetYear(p.deathYear ?? p.diedYear ?? p.death ?? p.death_year);
+    if (!dy) return false;
+    const cy = new Date().getFullYear();
+    return dy > 0 && dy <= cy;
+  }
+  function ftIsAlive(p){ return !ftIsDeceased(p); }
+
   const $=(s)=>document.querySelector(s);
   const panelEl = ()=>document.getElementById('panel');
 
@@ -44,7 +59,7 @@
     $("#panel-branch") && ($("#panel-branch").textContent = sess ? (ci ? ci.name : (person.clan||"—")) : "—");
     $("#panel-parent") && ($("#panel-parent").textContent = parent ? parent.name : "—");
     $("#panel-years") && ($("#panel-years").textContent = (person.birthYear ?? "—").toString());
-    $("#panel-status") && ($("#panel-status").textContent = person.deceased ? "RIP" : "Alive");
+    $("#panel-status") && ($("#panel-status").textContent = ftIsDeceased(person) ? "RIP" : "Alive");
     // Note: show only if provided (especially for guest UX)
     const noteTxt = (person.note||"").trim();
     const noteVal = $("#panel-note");
@@ -97,7 +112,7 @@
       <div class="ttl">${p.name||"—"}</div>
       <div class="row"><span>Հայր</span><b>${parent ? (parent.name||parent.id) : "—"}</b></div>
       <div class="row"><span>Ծն.</span><b>${p.birthYear ?? "—"}</b></div>
-      <div class="row"><span>Մահ.</span><b>${p.deceased ? "Այո":"Ոչ"}</b></div>
+      <div class="row"><span>Մահ.</span><b>${ftIsDeceased(p) ? "Այո":"Ոչ"}</b></div>
       <div class="row"><span>Որդ.</span><b>${kids.length || "—"}</b></div>
       ${note ? `<div class="row"><span>Նշում</span><b>${note}</b></div>` : ``}
     `;

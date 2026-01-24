@@ -12,7 +12,19 @@
   function getRoot(){
     const people = window.FTAppState?.getPeople?.() || window.FT?.people || [];
     if(!Array.isArray(people)) return null;
-    return people.find(p=>p && p.parentId === null) || null;
+
+    // Prefer explicit saved root id
+    try{
+      const saved = localStorage.getItem("ft_root_id_v1");
+      if(saved){
+        const s = String(saved).trim();
+        const found = people.find(p=>p && String(p.id)===s);
+        if(found) return found;
+      }
+    }catch(e){}
+
+    // Fallback: first top ancestor (no parentId)
+    return people.find(p=>p && (p.parentId==null || String(p.parentId).trim()==="")) || null;
   }
 
   function update(){

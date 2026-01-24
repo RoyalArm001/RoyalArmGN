@@ -26,6 +26,11 @@ window.FT_GATE_CONFIG = {
     { pin: "80956327", label: "User-10", active: true },
   ],
 
+  // (Optional) Google Sheet-ից PIN-երի աղբյուր
+  // Եթե ուզում ես PIN-երը պահել Google Sheet-ում՝ այստեղ դիր Published link-ը (չի փոխվում)
+  // Եթե դատարկ թողնես՝ կփորձի վերցնել localStorage-ից՝ ft_sheet_pins_url_v1
+  SHEET_PINS_URL: "",
+
   // Մաստեր PIN (միայն քեզ համար) — եթե պետք է՝ կօգտագործենք admin գործիքներում
   // Կարող ես թողնել դատարկ, եթե հիմա պետք չէ
   MASTER_PIN: "",

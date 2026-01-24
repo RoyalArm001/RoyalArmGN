@@ -13,6 +13,14 @@ export const DB_META = {
   VERSION: 1,
 };
 
+// UI preferences to include in backups
+const PREF_KEYS = [
+  "ft_mobile_showClock",
+  "ft_mobile_showTitle",
+  "ft_ui_showLegend",
+];
+
+
 const safeJsonParse = (s, fallback) => {
   try { return JSON.parse(s); } catch { return fallback; }
 };
@@ -95,6 +103,7 @@ export const storage = {
         branches: this.getBranches(),
         people: this.getPeople(),
         session: this.getSession(), // ցանկության դեպքում կարող ես հանել
+        prefs: PREF_KEYS.reduce((acc,k)=>{ const v=localStorage.getItem(k); if(v!==null) acc[k]=v; return acc; }, {}),
       },
     };
 
@@ -127,6 +136,8 @@ export const storage = {
     const branches = Array.isArray(obj.data.branches) ? obj.data.branches : [];
     const people = Array.isArray(obj.data.people) ? obj.data.people : [];
 
+    const prefs = (obj.data && typeof obj.data.prefs === "object" && obj.data.prefs) ? obj.data.prefs : null;
+
     this.setUsers(users);
     this.setBranches(branches);
     this.setPeople(people);
@@ -136,6 +147,15 @@ export const storage = {
     } else {
       // կամ պահում ենք backup-ից, կամ պահում ենք ներկան՝ ինչպես ուզում ես
       this.setSession(obj.data.session ?? this.getSession());
+    }
+
+    // apply imported prefs (so UI stays same after restore)
+    if (prefs) {
+      for (const k of Object.keys(prefs)) {
+        try {
+          if (PREF_KEYS.includes(k)) localStorage.setItem(k, String(prefs[k]));
+        } catch (e) {}
+      }
     }
 
     return { imported: true, counts: { users: users.length, branches: branches.length, people: people.length } };

@@ -17,12 +17,19 @@ const queue = [
   "assets/js/modules/settings-ui.js",
   "assets/js/modules/splash.js",
 
+  // UI helpers (desktop + mobile)
+  "assets/js/modules/title.banner.js",
+  "assets/js/ui/modal.behavior.js",
+
   "assets/js/ui/toast.ui.js",
 
   "assets/js/core/app.state.js",
   "assets/js/core/app.permissions.js",
 
   "assets/js/ui/panel.ui.js",
+  "assets/js/ui/title.clock.ui.js",
+  "assets/js/ui/mobile.header.js",
+  "assets/js/ui/mobile.menu.js",
   "assets/js/ui/legend.ui.js",
 
   "assets/js/modals/person.modal.js",
@@ -30,9 +37,13 @@ const queue = [
   "assets/js/tree.js",
   "assets/js/interaction.js",
 
+  // Mobile helpers (tree-only + center FAB)
+  "assets/js/mobile.treeonly.js",
+  "assets/js/mobile.center.js",
+
   "assets/js/core/app.boot.js",
-  "assets/js/app.js"
-]
+  "assets/js/bg.preset.js",
+  "assets/js/app.js"]
 
 
 
@@ -65,16 +76,17 @@ const queue = [
   }
 
   async function run() {
-    ensureDOM(() => {
+    // IMPORTANT: start loading only after DOM is ready.
+    // Many UI modules query DOM on init and would silently no-op if loaded too early.
+    ensureDOM(async () => {
       emit("loader:start", {
         total: state.total,
         queue: queue.slice(),
         startPerf: state.startTs,
         startAt: Date.now(),
       });
-    });
 
-    for (let i = 0; i < queue.length; i++) {
+      for (let i = 0; i < queue.length; i++) {
       const src = queue[i];
       const t0 = performance.now();
 
@@ -109,15 +121,16 @@ const queue = [
           error: (e && e.error) || "load_error",
         });
       }
-    }
+      }
 
-    const totalMs = Math.round(performance.now() - state.startTs);
-    emit("loader:done", {
-      total: state.total,
-      loaded: state.loaded,
-      failed: state.failed,
-      totalMs,
-      results: state.results.slice(),
+      const totalMs = Math.round(performance.now() - state.startTs);
+      emit("loader:done", {
+        total: state.total,
+        loaded: state.loaded,
+        failed: state.failed,
+        totalMs,
+        results: state.results.slice(),
+      });
     });
   }
 

@@ -7,10 +7,83 @@
   const KEY_DEMO = "ft_demo_mode_v1";
   const KEY_PIN_LABEL = "ft_gate_pin_label_v1";
 
+  // Remote PINs (Google Sheet) — optional
+  const KEY_SHEET_URL = "ft_sheet_pins_url_v1";
+  const KEY_REMOTE_PINS_CACHE = "ft_remote_pins_cache_v1";
+
   const PEOPLE_KEY = "ft_people_v1";
   const BRANCHES_KEY = "ft_branches_v1";
 
   const $ = (s)=>document.querySelector(s);
+
+  function safeJsonParse(s, fallback){
+    try{ return JSON.parse(s); }catch{ return fallback; }
+  }
+
+  function parseGvizResponse(text){
+    // Google visualization JSON comes as: google.visualization.Query.setResponse({...});
+    const i = text.indexOf("(");
+    const j = text.lastIndexOf(")");
+    if(i>=0 && j>i){
+      const payload = text.slice(i+1, j);
+      return safeJsonParse(payload, null);
+    }
+    return safeJsonParse(text, null);
+  }
+
+  function rowsToPins(table){
+    // Expect columns like: pin | label | active
+    const out = [];
+    const rows = table?.rows || [];
+    for(const r of rows){
+      const c = r?.c || [];
+      const pin = String(c?.[0]?.v ?? "").trim();
+      if(!pin) continue;
+      const label = String(c?.[1]?.v ?? "User").trim() || "User";
+      const activeRaw = c?.[2]?.v;
+      const active = (activeRaw == null) ? true : !!activeRaw;
+      out.push({ pin, label, active });
+    }
+    return out;
+  }
+
+  async function loadRemotePins(){
+    const url = String(CFG.SHEET_PINS_URL || localStorage.getItem(KEY_SHEET_URL) || "").trim();
+    if(!url) return null;
+    // remember last working url
+    localStorage.setItem(KEY_SHEET_URL, url);
+
+    try{
+      const res = await fetch(url, { cache:"no-store" });
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      const text = await res.text();
+      // Try GVIZ
+      const g = parseGvizResponse(text);
+      let pins = null;
+      if(g?.table){
+        pins = rowsToPins(g.table);
+      }else{
+        // Try JSON array fallback
+        const j = safeJsonParse(text, null);
+        if(Array.isArray(j)){
+          pins = j
+            .map(x=>({ pin:String(x?.pin||"").trim(), label:String(x?.label||"User").trim(), active:x?.active !== false }))
+            .filter(x=>x.pin);
+        }
+      }
+      if(Array.isArray(pins) && pins.length){
+        localStorage.setItem(KEY_REMOTE_PINS_CACHE, JSON.stringify({ at: Date.now(), pins }));
+        return pins;
+      }
+      throw new Error("No pins");
+    }catch{
+      // Offline: use cached pins
+      const cached = safeJsonParse(localStorage.getItem(KEY_REMOTE_PINS_CACHE) || "null", null);
+      const pins = cached?.pins;
+      if(Array.isArray(pins) && pins.length) return pins;
+      return null;
+    }
+  }
 
   function show(id){
     ["step-pin","step-contact","step-onboard","step-done"].forEach(x=>{
@@ -310,7 +383,12 @@
     location.replace("index.html");
   }
 
-  function wire(){
+  async function wire(){
+    // Try remote pins first (Google Sheet). If exists, it replaces local USER_PINS.
+    const remotePins = await loadRemotePins();
+    if(remotePins){
+      CFG.USER_PINS = remotePins;
+    }
     // If already unlocked:
     const already = localStorage.getItem(KEY_UNLOCK) === "1";
     const onboardDone = localStorage.getItem(KEY_ONBOARD) === "1";
@@ -332,6 +410,16 @@
     }
 
     const demoMode = localStorage.getItem(KEY_DEMO) === "1";
+
+    // 🔐 Optional remote PINs from Google Sheet
+    // If available, they override CFG.USER_PINS for this session.
+    // Works offline using last cached list.
+    try{
+      const remotePins = await loadRemotePins();
+      if(Array.isArray(remotePins) && remotePins.length){
+        CFG.USER_PINS = remotePins;
+      }
+    }catch{}
 
     // If user is already unlocked and onboard is done -> jump straight to app
     if(already && (onboardDone || demoMode)){
@@ -381,7 +469,146 @@
       msg("pin-note", "✅ Մաքրվեց։ Կարող եք սկսել զրոյից։");
     });
 
-    $("#btn-demo")?.addEventListener("click", ()=>{
+    $("#btn-open-mine")?.addEventListener("click", (e)=>{
+      e.preventDefault();
+      show("step-import");
+      msg("import-note", "");
+    });
+
+    function goQuickRestore(e){
+      e?.preventDefault?.();
+      // ✅ Dedicated page for restore (FTDB may not be loaded on Gate)
+      // Also needed when Gate auto-opens the onboarding step.
+      try{
+        const u = new URL(location.href);
+        u.pathname = u.pathname.replace(/gate\.html$/i, "backup.html");
+        u.search = "";
+        u.hash = "";
+        location.href = u.toString();
+      }catch{
+        location.href = "backup.html";
+      }
+    }
+
+    // Quick restore (from PIN step)
+    $("#btn-quick-import")?.addEventListener("click", goQuickRestore);
+    // Quick restore (from onboarding step)
+    $("#btn-quick-import-onboard")?.addEventListener("click", goQuickRestore);
+
+    $("#quick-import-file")?.addEventListener("change", async (e)=>{
+      try{
+        const file = e.target?.files?.[0];
+        if(!file){ return; }
+        msg("pin-note", "⏳ Վերականգնում ենք...");
+        await window.FTDB?.importBackupFromFile(file, { keepSession:false });
+        // unlock + open app
+        localStorage.setItem(KEY_UNLOCK, "1");
+        localStorage.setItem(KEY_PIN_LABEL, "RESTORED");
+        msg("pin-note", "✅ Վերականգնվեց։ Բացում ենք ծառը...");
+        
+        const appUrl = (()=>{
+          try{
+            const u = new URL(location.href);
+            u.pathname = u.pathname.replace(/gate\.html$/i, "index.html");
+            u.search = "";
+            u.hash = "";
+            return u.toString();
+          }catch{
+            return "index.html";
+          }
+        })();
+        if(location.protocol === "file:"){
+          msg("pin-note", "✅ Վերականգնվեց։ Բացումը՝ index.html (խորհուրդ՝ բացեք localhost-ով) ...");
+        }
+        setTimeout(()=>location.replace(appUrl), 250);
+}catch(err){
+        console.error(err);
+        msg("pin-note", "❌ Չստացվեց վերականգնել (ֆայլ/ձևաչափ)");
+      }finally{
+        // reset input so same file can be selected again
+        const inp = $("#quick-import-file");
+        if(inp) inp.value = "";
+      }
+    });
+
+
+    
+    // Import (Open my tree)
+    async function readBackupFile(file){
+      if(!file) throw new Error("NO_FILE");
+      const text = await file.text();
+      let obj = null;
+      try { obj = JSON.parse(text); } catch { obj = null; }
+      if(!obj || !obj.meta || !obj.data) throw new Error("BAD_FORMAT");
+      return obj;
+    }
+
+    function findUserInBackup(obj, username){
+      const users = Array.isArray(obj?.data?.users) ? obj.data.users : [];
+      return users.find(u => u && String(u.username||"") === String(username||""));
+    }
+
+    $("#btn-import-back")?.addEventListener("click", (e)=>{
+      e.preventDefault();
+      show("step-pin");
+    });
+
+    $("#btn-import-do")?.addEventListener("click", async (e)=>{
+      e.preventDefault();
+      const file = $("#import-file")?.files?.[0] || null;
+      const username = String($("#import-login")?.value || "").trim();
+      const password = String($("#import-pass")?.value || "");
+      const pin = String($("#import-pin")?.value || "").trim();
+
+      if(!file){ msg("import-note", "Ընտրեք backup ֆայլը (.json)"); return; }
+      if(!username){ msg("import-note", "Մուտքագրեք Login-ը"); return; }
+      if(!password){ msg("import-note", "Մուտքագրեք Password-ը"); return; }
+      if(!pin){ msg("import-note", "Մուտքագրեք PIN-ը"); return; }
+
+      try{
+        const obj = await readBackupFile(file);
+
+        const u = findUserInBackup(obj, username);
+        if(!u){ msg("import-note", "❌ Սխալ Login"); return; }
+        if(String(u.password||"") !== String(password)){ msg("import-note", "❌ Սխալ Password"); return; }
+        if(String(u.pin||"") !== String(pin)){ msg("import-note", "❌ Սխալ PIN"); return; }
+
+        // OK -> import then login
+        await window.FTDB?.importBackupFromFile(file, { keepSession:false });
+
+        const res = window.FTAuth?.login(username, password, pin);
+        if(!res || !res.ok){
+          msg("import-note", "❌ Մուտքը չհաջողվեց (ստուգեք տվյալները)");
+          return;
+        }
+
+        localStorage.removeItem(KEY_DEMO);
+        localStorage.setItem(KEY_UNLOCK, "1");
+        localStorage.setItem(KEY_PIN_LABEL, "IMPORT");
+        msg("import-note", "✅ Վերականգնվեց։ Բացում ենք ծառը...");
+        
+        const appUrl = (()=>{
+          try{
+            const u = new URL(location.href);
+            u.pathname = u.pathname.replace(/gate\.html$/i, "index.html");
+            u.search = "";
+            u.hash = "";
+            return u.toString();
+          }catch{
+            return "index.html";
+          }
+        })();
+        if(location.protocol === "file:"){
+          msg("pin-note", "✅ Վերականգնվեց։ Բացումը՝ index.html (խորհուրդ՝ բացեք localhost-ով) ...");
+        }
+        setTimeout(()=>location.replace(appUrl), 250);
+} catch(err){
+        console.error(err);
+        msg("import-note", "❌ Չստացվեց import-ը (ֆայլ/ձևաչափ)");
+      }
+    });
+
+$("#btn-demo")?.addEventListener("click", ()=>{
       // Demo mode without PIN
       clearAll();
       localStorage.setItem(KEY_DEMO, "1");

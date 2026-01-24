@@ -138,12 +138,18 @@
           <button type="button" class="bgp" data-bgp="3" title="Orbit">3</button>
           <button type="button" class="bgp" data-bgp="4" title="Pulse">4</button>
         </div>
-        <div style="margin-top:10px; display:flex; align-items:center; gap:10px;">
-          <label style="display:flex; align-items:center; gap:8px; font-size:13px; opacity:.9;">
-            <input id="animToggle" type="checkbox" style="transform:scale(1.1);">
-            Միացնել անիմացիաները
-          </label>
-        </div>
+        <div class="ft-switch-list" style="margin-top:10px;">
+  <div class="ft-switch-row">
+    <div class="ft-switch-text">
+      <div class="ft-switch-title">Անիմացիա</div>
+      <div class="ft-switch-sub">Միացնել անիմացիաները</div>
+    </div>
+    <label class="ft-switch">
+      <input id="animToggle" type="checkbox">
+      <span class="ft-slider"></span>
+    </label>
+  </div>
+</div>
         <hr class="sep" style="margin:12px 0;">
         <div class="set-note">Շատ լինելու դեպքում ավտոմատ դասավորվում է grid-ով։</div>
         <div id="colors-list" class="colors-list"></div>
@@ -325,13 +331,19 @@
           <button id="set-import" class="btn danger">Import backup</button>
         </div>
 
-        <div class="toggle-row" style="margin-top:10px; justify-content:space-between;">
-          <label style="display:flex; align-items:center; gap:8px; font-size:13px; opacity:.92;">
-            <input id="keepSession" type="checkbox" style="transform:scale(1.05);">
-            Keep session (չդուրս գա login-ից)
-          </label>
-          <span id="impStatus" class="pill">—</span>
-        </div>
+        <div class="toggle-row" style="margin-top:10px; justify-content:space-between; align-items:center;">
+  <div class="ft-switch-row" style="flex:1; margin-right:10px;">
+    <div class="ft-switch-text">
+      <div class="ft-switch-title">Session</div>
+      <div class="ft-switch-sub">Keep session (չդուրս գա login-ից)</div>
+    </div>
+    <label class="ft-switch">
+      <input id="keepSession" type="checkbox">
+      <span class="ft-slider"></span>
+    </label>
+  </div>
+  <span id="impStatus" class="pill">—</span>
+</div>
 
         <div class="set-note" style="margin-top:8px;">
           ⚠️ Import-ը կփոխարինի ներկա տվյալները
@@ -437,14 +449,22 @@
     }
 
     function buildBackupObject(){
-      const users = jget(USERS_KEY, []);
-      const branches = jget(BRANCHES_KEY, []);
-      const people = jget(PEOPLE_KEY, []);
-      return {
-        meta:{ app:"tohmatsar-local", version:1, exportedAt:new Date().toISOString() },
-        data:{ users, branches, people }
-      };
-    }
+  const users = jget(USERS_KEY, []);
+  const branches = jget(BRANCHES_KEY, []);
+  const people = jget(PEOPLE_KEY, []);
+
+  // Export UI prefs so mobile/desktop keep same config after restore
+  const prefs = {};
+  ["ft_mobile_showClock_v2", "ft_mobile_showTitle_v2", "ft_ui_animations_v1", "ft_ui_showLegend_v1", "ft_mobile_admin_autologin_v1"].forEach((k)=>{
+    const v = localStorage.getItem(k);
+    if(v !== null && v !== undefined) prefs[k] = v;
+  });
+
+  return {
+    meta:{ app:"tohmatsar-local", version:1, exportedAt:new Date().toISOString() },
+    data:{ users, branches, people, prefs }
+  };
+}
 
     function exportBackup(){
       const backup = buildBackupObject();
@@ -520,34 +540,42 @@
     p.dataset.panel="help";
     p.innerHTML=`
       <div class="set-box">
-        <h3>Օգնություն (Help)</h3>
-        <div class="set-note">Ամենահաճախ հանդիպող հարցերն ու լուծումները։ Եթե լուծում չգտնեք՝ զանգահարեք հեղինակին։</div>
+        <h3>Օգնություն</h3>
+        <div class="set-note">Տոհմածառ — private access, offline-first ընտանեկան արխիվ (localStorage + JSON backup)։</div>
 
-        <div style="display:grid; gap:10px; margin-top:10px;">
-          <div class="set-note" style="font-weight:700; opacity:.95;">Օգտագործման հուշումներ</div>
-          <ul style="margin:0; padding-left:18px; line-height:1.55;">
+        <div style="display:grid; gap:12px; margin-top:10px;">
+          <div class="set-note" style="font-weight:700; opacity:.95;">Արագ սկսում</div>
+          <ul style="margin:0; padding-left:18px; line-height:1.6;">
+            <li><b>Backup → Export</b>՝ պահեք ամբողջ բազան մեկ JSON ֆայլով։</li>
+            <li><b>Backup → Import</b>՝ մաքրում է հինը և վերականգնում է ամբողջը։ PC ↔ Mobile համատեղելի է։</li>
+            <li><b>Colors</b>՝ փոխեք ֆոնի/ճյուղերի գույները և անիմացիաների preset-ները։</li>
+          </ul>
+
+          <div class="set-note" style="font-weight:700; opacity:.95;">Դերեր</div>
+          <ul style="margin:0; padding-left:18px; line-height:1.6;">
             <li><b>Guest</b>՝ միայն դիտում</li>
             <li><b>Admin</b>՝ լիարժեք կառավարում (ավելացնել/խմբագրել/ջնջել, users, colors, backup)</li>
             <li><b>Operator</b>՝ կարող է կառավարել միայն իր թույլատրված clan-ը</li>
           </ul>
 
-          <div class="set-note" style="font-weight:700; opacity:.95;">Տվյալների պահպանում (Export/Import)</div>
-          <ul style="margin:0; padding-left:18px; line-height:1.55;">
-            <li>Տվյալները պահվում են <b>միայն ձեր համակարգչում</b>։</li>
-            <li>Աշխատանքը ավարտելուց հետո խորհուրդ է տրվում կատարել <b>Backup/Export</b>։</li>
-            <li>Այլ համակարգչում կամ բրաուզերի մաքրումից հետո՝ վերականգնելու համար օգտագործեք <b>Import</b>։</li>
+          <div class="set-note" style="font-weight:700; opacity:.95;">Mobile օգտագործում</div>
+          <ul style="margin:0; padding-left:18px; line-height:1.6;">
+            <li>Mobile-ում աշխատում է <b>Focus Tree</b>՝ մեծ տոհմերի համար արագ։</li>
+            <li>Մատով քաշիր՝ <b>Pan</b>, երկու մատով՝ <b>Zoom</b>։</li>
+            <li>Menu → <b>Admin</b>՝ կբացի <b>＋/−</b> արագ ավելացնելու/ջնջելու համար։</li>
           </ul>
 
-          <div class="set-note" style="font-weight:700; opacity:.95;">Հնարավոր խնդիրներ</div>
-          <ul style="margin:0; padding-left:18px; line-height:1.55;">
-            <li>Ավելացված մարդը չի երևում → սեղմեք <b>⟲ Reset</b> կամ փակեք/բացեք panel-ը և նորից ընտրեք մարդուն։</li>
-            <li>Տվյալները կորել են → եթե Export արել եք՝ <b>Import</b> արեք backup ֆայլը։</li>
-            <li>Չի թույլ տալիս փոփոխել → ստուգեք՝ մուտք եք գործել <b>Admin/Operator</b> կարգավիճակով։</li>
-            <li>Գույները/ֆոնը վատ է երևում → Colors բաժնում փոխեք <b>BG1-BG4</b> և միացրեք/անջատեք անիմացիաները։</li>
+          <div class="set-note" style="font-weight:700; opacity:.95;">Ինչ նոր է (v9.7)</div>
+          <ul style="margin:0; padding-left:18px; line-height:1.6;">
+            <li>Mobile Focus Tree + search disambiguation (նույն անունների համար «հայրի անունը»)։</li>
+            <li>Admin Quick Add/Delete (mobile modal + confirm)։</li>
+            <li>Pan/Zoom և Menu/overlay կայունացում՝ Android/Chrome բագերի փակմամբ։</li>
           </ul>
+
+          <div class="set-note" style="opacity:.9;">Եթե խնդիր կա՝ փորձեք Refresh կամ Backup-ից Import անել վերջին export-ը։</div>
         </div>
       </div>
-    `;
+`;
     return p;
   }
 
@@ -557,39 +585,121 @@
     p.dataset.panel="author";
     p.innerHTML=`
       <div class="set-box">
-        <h3>Author</h3>
-        <div style="line-height:1.6;">
-          Ես՝ <b>Սիփան Դանիելյանը</b>, հանդիսանում եմ «Տոհմածառ» համակարգի հեղինակը և մշակողը։
-          Նախագծի նպատակը՝ օգնել պահպանել ընտանիքի պատմությունը և սերնդային կապը անվտանգ, պարզ և հարմար ձևով։
+        <h3>Հեղինակ</h3>
+        <div style="line-height:1.7;">
+          Ես՝ <b>Սիփան Դանիելյանը</b> (<b>RoyalArm</b>), հանդիսանում եմ «Տոհմածառ» համակարգի հեղինակը և մշակողը։
+          Նախագծի նպատակը՝ պահել ընտանիքի պատմությունը սերունդ առ սերունդ՝ անվտանգ, պարզ և տեսողական “ծառի” տեսքով։
         </div>
 
         <hr class="sep" style="margin:12px 0;">
 
         <div class="set-note" style="font-weight:700; opacity:.95;">Գաղտնիություն</div>
-        <ul style="margin:0; padding-left:18px; line-height:1.55;">
-          <li>Կայքը <b>չի պահպանում</b> ձեր տվյալները սերվերում։</li>
-          <li>Տվյալները պահվում են <b>միայն ձեր համակարգում</b> (localStorage)։</li>
-          <li>Աշխատանքը ավարտելուց հետո խորհուրդ է տրվում անել <b>Export</b> և պահպանել ֆայլը։</li>
+        <ul style="margin:0; padding-left:18px; line-height:1.6;">
+          <li>Կայքը չի պահպանում տվյալներ սերվերում։</li>
+          <li>Տվյալները պահվում են միայն ձեր սարքում (localStorage)։</li>
+          <li>Խորհուրդ է տրվում պարբերաբար անել Export և պահել backup-ը անվտանգ տեղում։</li>
         </ul>
 
         <hr class="sep" style="margin:12px 0;">
 
         <div class="set-note" style="font-weight:700; opacity:.95;">Կապ</div>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px;">
-          <a class="btn" href="tel:+37491733633">📞 Զանգել՝ +374 91 733 633</a>
+          <a class="btn" href="tel:+37491733633">📞 091 733 633</a>
         </div>
 
         <hr class="sep" style="margin:12px 0;">
 
         <div class="set-note" style="font-weight:700; opacity:.95;">© Հեղինակային իրավունք</div>
-        <div style="line-height:1.6;">
-          «Տոհմածառ»-ը հեղինակային նախագիծ է։ Արգելվում է կայքի ամբողջական կամ մասնակի կրկնօրինակումը,
-          գաղափարի/դիզայնի օգտագործումը կամ տարածումը՝ առանց հեղինակի գրավոր թույլտվության։
+        <div style="line-height:1.7;">
+          «Տոհմածառ»-ը հեղինակային նախագիծ է (All rights reserved)։
+          Արգելվում է կայքի ամբողջական կամ մասնակի կրկնօրինակումը կամ տարածումը՝ առանց հեղինակի գրավոր թույլտվության։
+        </div>
+      </div>
+`;
+    return p;
+  }
+
+  function buildPrefsPanel(){
+    const p=document.createElement("div");
+    p.className="set-panel hidden";
+    p.dataset.panel="settings";
+    p.innerHTML=`
+      <div class="set-box">
+        <h3>Settings</h3>
+
+        <div class="ft-switch-list" style="margin-top:10px;">
+          <div class="ft-switch-row">
+            <div class="ft-switch-text">
+              <div class="ft-switch-title">Ժամացույց</div>
+              <div class="ft-switch-sub">Ցուցադրել ժամացույցը էկրանին</div>
+            </div>
+            <label class="ft-switch">
+              <input id="pref-show-clock" type="checkbox">
+              <span class="ft-slider"></span>
+              
+            </label>
+          </div>
+
+          <div class="ft-switch-row">
+            <div class="ft-switch-text">
+              <div class="ft-switch-title">Ձախ ցուցակ</div>
+              <div class="ft-switch-sub">Ցուցադրել ձախ մարդկանց ցուցակը</div>
+            </div>
+            <label class="ft-switch">
+              <input id="pref-show-legend" type="checkbox">
+              <span class="ft-slider"></span>
+              
+            </label>
+          </div>
+        </div>
+
+          <div class="set-note" style="margin-top:2px;">
+            Փոփոխությունները պահվում են localStorage-ում և ուժի մեջ են անմիջապես։
+          </div>
         </div>
       </div>
     `;
+
+    const ckClock = p.querySelector("#pref-show-clock");
+    const ckLegend= p.querySelector("#pref-show-legend");
+
+    function sync(){
+      try{
+        const showClock = (window.FTDesktopUI?.getShowClock ? window.FTDesktopUI.getShowClock() : (window.FTMobileUI?.getShowClock ? window.FTMobileUI.getShowClock() : (localStorage.getItem("ft_mobile_showClock")!=="0")));
+        if(ckClock) ckClock.checked = !!showClock;
+      }catch(e){}
+      try{
+        const showLegend = window.FTUI?.getShowLegend ? window.FTUI.getShowLegend() : (localStorage.getItem("ft_ui_showLegend")!=="0");
+        if(ckLegend) ckLegend.checked = !!showLegend;
+      }catch(e){}
+    }
+
+    ckClock?.addEventListener("change", ()=>{
+  const on = !!ckClock.checked;
+  if(window.FTMobileUI?.setShowClock) window.FTMobileUI.setShowClock(on);
+  else localStorage.setItem("ft_mobile_showClock", on ? "1":"0");
+  if(window.FTDesktopUI?.setShowClock) window.FTDesktopUI.setShowClock(on);
+  else {
+    const el = document.getElementById("title-clock");
+    if(el) el.style.display = on ? "" : "none";
+  }
+});
+
+    ckLegend?.addEventListener("change", ()=>{
+      const on = !!ckLegend.checked;
+      if(window.FTUI?.setShowLegend) window.FTUI.setShowLegend(on);
+      else {
+        localStorage.setItem("ft_ui_showLegend", on ? "1":"0");
+        const el = document.getElementById("legend");
+        if(el) el.style.display = on ? "" : "none";
+      }
+    });
+
+    p._refresh = sync;
+    sync();
     return p;
   }
+
 
   function boot(){
     const s=getSession();
@@ -625,10 +735,11 @@
       <button class="set-tab active" data-tab="security">Security</button>
       <button class="set-tab" data-tab="users">Users</button>
       <button class="set-tab" data-tab="colors">Colors</button>
+      <button class="set-tab" data-tab="settings">Settings</button>
       <button class="set-tab" data-tab="backup">Backup</button>
       <button class="set-tab" data-tab="help">Help</button>
       <button class="set-tab" data-tab="author">Author</button>
-    `;
+`;
 
     const panels=document.createElement("div");
     panels.className="set-panels";
@@ -644,6 +755,7 @@
     const pBackup=buildBackupPanel();
     const pHelp=buildHelpPanel();
     const pAuthor=buildAuthorPanel();
+    const pPrefs=buildPrefsPanel();
 
     panels.appendChild(pSecurity);
     panels.appendChild(pUsers);
@@ -651,6 +763,7 @@
     panels.appendChild(pBackup);
     panels.appendChild(pHelp);
     panels.appendChild(pAuthor);
+    panels.appendChild(pPrefs);
 
     wireBackup(pBackup);
     wireAutoBackupUI(pBackup);
@@ -676,6 +789,7 @@
 
       if(tab==="users") refreshUsersList();
       if(tab==="colors" && typeof pColors._refresh==="function") pColors._refresh();
+      if(tab==="prefs" && typeof pPrefs._refresh==="function") pPrefs._refresh();
     });
   }
 

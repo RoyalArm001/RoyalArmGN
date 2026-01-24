@@ -70,3 +70,64 @@ html.bg-4{
   50%  { background-position: 90% 70%; filter: brightness(1.06); }
   100% { background-position: 10% 30%; filter: brightness(1); }
 }
+
+
+/* ---- Background presets & animations (mobile + desktop) ---- */
+body.bg-dark{
+  background:
+    radial-gradient(900px 600px at 20% 15%, rgba(255,255,255,.10), transparent 55%),
+    radial-gradient(900px 500px at 80% 0%, rgba(255,0,79,.14), transparent 55%),
+    radial-gradient(900px 500px at 30% 90%, rgba(111,200,255,.12), transparent 55%),
+    #0b1020;
+}
+body.bg-light{
+  background:
+    radial-gradient(900px 600px at 20% 10%, rgba(56,189,248,.14), transparent 55%),
+    radial-gradient(900px 500px at 80% 0%, rgba(255,0,79,.08), transparent 55%),
+    radial-gradient(900px 500px at 30% 90%, rgba(99,102,241,.10), transparent 55%),
+    #f6f7fb;
+}
+
+/* Animated overlay layer */
+body.bg-anim1::before,
+body.bg-anim2::before{
+  content:"";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: .55;
+  mix-blend-mode: soft-light;
+  filter: blur(0px);
+}
+
+/* Slow parallax gradient drift */
+body.bg-anim1::before{
+  background:
+    radial-gradient(1200px 700px at 10% 20%, rgba(34,211,238,.22), transparent 60%),
+    radial-gradient(900px 600px at 85% 10%, rgba(255,0,79,.16), transparent 55%),
+    radial-gradient(900px 700px at 60% 90%, rgba(167,139,250,.18), transparent 60%);
+  transform: translate3d(0,0,0);
+  animation: bgFloat1 18s ease-in-out infinite alternate;
+}
+
+@keyframes bgFloat1{
+  from { transform: translate3d(-12px, -10px, 0) scale(1.02); }
+  to   { transform: translate3d(12px, 10px, 0) scale(1.06); }
+}
+
+/* More subtle, slower */
+body.bg-anim2::before{
+  background:
+    radial-gradient(1000px 700px at 25% 25%, rgba(56,189,248,.18), transparent 60%),
+    radial-gradient(900px 600px at 80% 35%, rgba(34,197,94,.10), transparent 55%),
+    radial-gradient(900px 700px at 55% 85%, rgba(255,0,79,.10), transparent 60%);
+  transform: translate3d(0,0,0);
+  animation: bgFloat2 26s ease-in-out infinite alternate;
+  opacity: .45;
+}
+
+@keyframes bgFloat2{
+  from { transform: translate3d(-8px, 6px, 0) scale(1.01); }
+  to   { transform: translate3d(10px, -8px, 0) scale(1.05); }
+}

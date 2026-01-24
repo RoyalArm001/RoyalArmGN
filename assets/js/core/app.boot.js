@@ -37,8 +37,10 @@
 
         onInfo: (p, anchor)=> window.FTAppUI.panel.bubble(p, anchor) // guest info
       });
+      // If tree grows beyond viewport, automatically zoom out to keep it visible (mobile-first)
+      setTimeout(()=>pz.autoFitBottom({onlyZoomOut:true}),0);
       if(!didInitialCenter){
-        setTimeout(()=>pz.centerToContent(),0);
+        setTimeout(()=>pz.autoFitBottom({onlyZoomOut:true}),0);
         didInitialCenter = true;
       }
 };

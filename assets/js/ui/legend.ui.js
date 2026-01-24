@@ -1,6 +1,36 @@
 // assets/js/ui/legend.ui.js
 (function () {
+  function ftGetYear(v){
+    const n = parseInt(String(v ?? "").trim(), 10);
+    return Number.isFinite(n) ? n : null;
+  }
+  function ftIsDeceased(p){
+    if (!p) return false;
+    // Backward compatible: if stored boolean exists, respect it
+    if (typeof p.deceased === "boolean") return p.deceased;
+    const dy = ftGetYear(p.deathYear ?? p.diedYear ?? p.death ?? p.death_year);
+    if (!dy) return false;
+    const cy = new Date().getFullYear();
+    return dy > 0 && dy <= cy;
+  }
+  function ftIsAlive(p){ return !ftIsDeceased(p); }
+
   const $ = (s) => document.querySelector(s);
+
+  const LS = { showLegend: "ft_ui_showLegend" };
+
+  function readBool(key, def){
+    const v = localStorage.getItem(key);
+    if(v === null) return def;
+    return v === "1";
+  }
+  function applyLegendVis(){
+    const el = document.getElementById("legend");
+    if(!el) return;
+    const show = readBool(LS.showLegend, true);
+    el.style.display = show ? "" : "none";
+  }
+
 
   function rebuild(people) {
     const list = $("#legend-list");
@@ -54,7 +84,7 @@
       if (isFemale(p)) continue;
       const c = counts.get(p.clan);
       c.all++;
-      if (!p.deceased) c.living++;
+      if (ftIsAlive(p)) c.living++;
     }
 
     const arr = [...counts.values()].sort(
@@ -74,8 +104,16 @@
       `;
       list.appendChild(div);
     }
-  }
+  
+    // persist visibility after rebuild
+    applyLegendVis();
+}
 
   window.FTAppUI = window.FTAppUI || {};
   window.FTAppUI.legend = { rebuild };
+  // expose for Settings
+  window.FTUI = window.FTUI || {};
+  window.FTUI.setShowLegend = (on)=>{ localStorage.setItem(LS.showLegend, on ? "1":"0"); applyLegendVis(); };
+  window.FTUI.getShowLegend = ()=>{ return readBool(LS.showLegend, true); };
+
 })();

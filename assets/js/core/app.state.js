@@ -14,6 +14,9 @@
     window.FT.people = Array.isArray(arr) ? arr : [];
   }
   function getPeople(){
+    // Mobile focus-mode override: when set, render only this subset (performance for 1000+ people)
+    if(Array.isArray(window.__FT_MOBILE_PEOPLE_OVERRIDE)) return window.__FT_MOBILE_PEOPLE_OVERRIDE;
+
     const saved=jparse(localStorage.getItem(PEOPLE_KEY), null);
     if(Array.isArray(saved)){
       // sanitize legacy/demo photo URLs ("///" or embedded default avatar)
