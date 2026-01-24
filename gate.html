@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Տոհմածառ • Մուտք</title>
   <meta name="theme-color" content="#0b1220" />
-  <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="icon" type="image/png" href="/img/LogoArm.png">
+<link rel="icon" type="image/png" href="/img/LogoArm.png">
   <link rel="stylesheet" href="/assets/css/base.css">
   <link rel="stylesheet" href="/assets/css/ui.css">
   <link rel="stylesheet" href="/assets/css/anim.effects.css">
@@ -135,80 +134,5 @@
   <script src="/assets/js/bg.preset.js"></script>
   <script src="/assets/js/gate/config.js"></script>
   <script src="/assets/js/gate/gate.js"></script>
-
-<script>
-  (function(){
-    if('serviceWorker' in navigator){
-      window.addEventListener('load', function(){
-        navigator.serviceWorker.register('./sw.js').catch(function(){});
-      });
-    }
-  })();
-</script>
-<script>
-(function () {
-  if (!('serviceWorker' in navigator)) return;
-
-  // Ցույց տվող փոքր banner
-  function showUpdateBanner(onRefresh) {
-    if (document.getElementById('ft-update-banner')) return;
-
-    const bar = document.createElement('div');
-    bar.id = 'ft-update-banner';
-    bar.style.cssText =
-      'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;' +
-      'background:#111827;color:#fff;padding:12px 12px;border-radius:14px;' +
-      'box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;gap:10px;' +
-      'align-items:center;justify-content:space-between;font-family:system-ui,Segoe UI,Arial';
-
-    const txt = document.createElement('div');
-    txt.style.cssText = 'font-size:14px;line-height:1.3';
-    txt.textContent = 'Նոր թարմացում կա ✅ Սեղմիր “Թարմացնել”, որ ամեն ինչ ճիշտ աշխատի։';
-
-    const btn = document.createElement('button');
-    btn.textContent = 'Թարմացնել';
-    btn.style.cssText =
-      'border:0;cursor:pointer;padding:10px 14px;border-radius:12px;' +
-      'background:#22c55e;color:#0b1220;font-weight:700;font-size:14px';
-
-    btn.onclick = onRefresh;
-
-    bar.appendChild(txt);
-    bar.appendChild(btn);
-    document.body.appendChild(bar);
-  }
-
-  navigator.serviceWorker.register('/sw.js').then((reg) => {
-    // Եթե կա նոր SW -> ցույց տուր banner
-    function onNewSW(sw) {
-      if (!sw) return;
-
-      sw.addEventListener('statechange', () => {
-        if (sw.state === 'installed') {
-          // installed + կա controller => update կա
-          if (navigator.serviceWorker.controller) {
-            showUpdateBanner(() => {
-              // հրամայում ենք նոր SW-ին ակտիվանալ
-              sw.postMessage({ type: 'SKIP_WAITING' });
-            });
-          }
-        }
-      });
-    }
-
-    onNewSW(reg.installing);
-    reg.addEventListener('updatefound', () => onNewSW(reg.installing));
-
-    // Երբ նոր SW-ը ակտիվացավ -> refresh
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing) return;
-      refreshing = true;
-      location.reload();
-    });
-  }).catch(() => {});
-})();
-</script>
-
 </body>
 </html>

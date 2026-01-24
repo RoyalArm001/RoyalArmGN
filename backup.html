@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Տոհմածառ • Արագ վերականգնում</title>
   <meta name="theme-color" content="#0b1220" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" type="image/png" href="./img/LogoArm.png">
+<link rel="icon" type="image/png" href="./img/LogoArm.png">
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/ui.css">
   <link rel="stylesheet" href="assets/css/anim.effects.css">
@@ -57,16 +56,5 @@
 
   <script src="assets/js/bg.preset.js"></script>
   <script src="assets/js/backup.page.js"></script>
-
-<script>
-  (function(){
-    if('serviceWorker' in navigator){
-      window.addEventListener('load', function(){
-        navigator.serviceWorker.register('./sw.js').catch(function(){});
-      });
-    }
-  })();
-</script>
-
 </body>
 </html>
