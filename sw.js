@@ -1,32 +1,46 @@
-/* sw.js — Tohmatsar PWA (offline-first, cache-first) */
-const CACHE = "tohmatsar-v9_7_12";
+/* sw.js — Tohmatsar PWA (Cloudflare Pages safe)
+   Key fixes:
+   - Bump CACHE VERSION on every release (otherwise old cached HTML/JS keeps breaking updates)
+   - Navigation (HTML) = network-first, with cache fallback
+   - Assets = cache-first
+*/
+const VERSION = "v10_0_1"; // <<< change this on every deploy/update
+const STATIC_CACHE = `tohmatsar-static-${VERSION}`;
+const HTML_CACHE   = `tohmatsar-html-${VERSION}`;
+
+// Pre-cache only the essentials (avoid caching every JS/CSS forever)
 const CORE = [
-  "./",
-  "./index.html",
-  "./mobile.html",
-  "./mobile-contact.html",
-  "./mobile-about.html",
-  "./mobile-help.html",
-  "./mobile-author.html",
-  "./mobile-stats.html",
-  "./gate.html",
-  "./backup.html",
-  "./manifest.webmanifest",
-  "./img/icons/icon-192.png",
-  "./img/icons/icon-512.png",
+  "/",                // allow start_url
+  "/index.html",
+  "/gate.html",
+  "/mobile.html",
+  "/backup.html",
+  "/manifest.webmanifest",
+  "/img/icons/icon-192.png",
+  "/img/icons/icon-512.png",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting())
+    (async () => {
+      const cache = await caches.open(STATIC_CACHE);
+      await cache.addAll(CORE);
+      await self.skipWaiting();
+    })()
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.map((k) => (k === CACHE ? null : caches.delete(k))))
-    ).then(() => self.clients.claim())
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((k) => ![STATIC_CACHE, HTML_CACHE].includes(k))
+          .map((k) => caches.delete(k))
+      );
+      await self.clients.claim();
+    })()
   );
 });
 
@@ -35,34 +49,49 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-
-  // only handle same-origin
   if (url.origin !== self.location.origin) return;
 
+  const accept = req.headers.get("accept") || "";
+  const isHTML = req.mode === "navigate" || accept.includes("text/html");
+
+  // 1) HTML pages: NETWORK FIRST (prevents "stuck on old version")
+  if (isHTML) {
+    event.respondWith(
+      (async () => {
+        try {
+          const fresh = await fetch(req, { cache: "no-store" });
+          const cache = await caches.open(HTML_CACHE);
+          cache.put(req, fresh.clone());
+          return fresh;
+        } catch (e) {
+          const cached = await caches.match(req);
+          return (
+            cached ||
+            (await caches.match("/index.html")) ||
+            new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } })
+          );
+        }
+      })()
+    );
+    return;
+  }
+
+  // 2) Static assets: CACHE FIRST
   event.respondWith(
-    caches.match(req).then((cached) => {
+    (async () => {
+      const cached = await caches.match(req);
       if (cached) return cached;
-      return fetch(req).then((res) => {
-        // cache successful basic responses
-        if (res && res.status === 200 && (res.type === "basic" || res.type === "cors")) {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(()=>{});
+
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.status === 200) {
+          const cache = await caches.open(STATIC_CACHE);
+          cache.put(req, fresh.clone());
         }
-        return res;
-      }).catch(() => {
-        // Offline fallback MUST return a Response.
-        // If this is a navigation, serve cached index.
-        if (req.mode === "navigate") {
-          return caches.match("./index.html").then((r) => r || new Response("Offline", { status: 503 }));
-        }
-        // For assets / API-like GETs: return a small 503 response instead of null,
-        // otherwise respondWith throws: "Failed to convert value to 'Response'".
-        return new Response("", {
-          status: 503,
-          statusText: "Offline",
-          headers: { "Content-Type": "text/plain; charset=utf-8" },
-        });
-      });
-    })
+        return fresh;
+      } catch (e) {
+        return new Response("", { status: 503, statusText: "Offline" });
+      }
+    })()
   );
 });
