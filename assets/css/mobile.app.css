@@ -138,10 +138,7 @@ body.ft-mobile{
 
 .m-bottom{
   position:fixed;
-  left:50%;
-  transform:translateX(-50%);
-  bottom:calc(10px + env(safe-area-inset-bottom, 0px));
-  width:min(430px, calc(100% - 24px));
+  left:12px; right:12px; bottom:10px;
   height:60px;
   background:var(--m-card);
   border:1px solid var(--m-border);
@@ -150,7 +147,7 @@ body.ft-mobile{
   display:flex;
   align-items:center;
   justify-content:space-around;
-  z-index:50;
+  z-index:60;
 }
 .m-bottom button{
   appearance:none;
