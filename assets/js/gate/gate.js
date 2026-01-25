@@ -14,26 +14,7 @@
   const PEOPLE_KEY = "ft_people_v1";
   const BRANCHES_KEY = "ft_branches_v1";
 
-  
-  function hasTreeData(){
-    try{
-      const p = localStorage.getItem(PEOPLE_KEY);
-      const b = localStorage.getItem(BRANCHES_KEY);
-      return (p && p.length > 10) || (b && b.length > 10);
-    }catch(e){
-      return false;
-    }
-  }
-
-  function isMobile(){
-    try{
-      return (window.matchMedia && window.matchMedia('(max-width: 820px)').matches) || (navigator.maxTouchPoints > 0);
-    }catch(e){
-      return false;
-    }
-  }
-
-const $ = (s)=>document.querySelector(s);
+  const $ = (s)=>document.querySelector(s);
 
   function safeJsonParse(s, fallback){
     try{ return JSON.parse(s); }catch{ return fallback; }
@@ -410,7 +391,7 @@ const $ = (s)=>document.querySelector(s);
     }
     // If already unlocked:
     const already = localStorage.getItem(KEY_UNLOCK) === "1";
-    let onboardDone = localStorage.getItem(KEY_ONBOARD) === "1";
+    const onboardDone = localStorage.getItem(KEY_ONBOARD) === "1";
 
     // Author blurb + phone
     const blurb = CFG.AUTHOR_BLURB || "";
@@ -421,8 +402,6 @@ const $ = (s)=>document.querySelector(s);
       $("#author-phone").setAttribute("href", "tel:" + phone.replace(/\s+/g,""));
     }
     $("#contact-text") && ($("#contact-text").textContent = CFG.CONTACT_TEXT || $("#contact-text").textContent);
-
-    try{ if(isMobile()) document.documentElement.classList.add("ft-is-mobile"); }catch(e){}
 
     // Seed rows (2 by default)
     if(document.getElementById("children") && document.getElementById("children").children.length===0){
@@ -443,15 +422,9 @@ const $ = (s)=>document.querySelector(s);
     }catch{}
 
     // If user is already unlocked and onboard is done -> jump straight to app
-    if(already && (onboardDone || demoMode) && hasTreeData()){
+    if(already && (onboardDone || demoMode)){
       goApp();
       return;
-    }
-
-    // If unlocked/onboard but data is missing, force onboarding/import instead of blank app
-    if(already && (onboardDone || demoMode) && !hasTreeData()){
-      try{ localStorage.removeItem(KEY_ONBOARD); }catch(e){}
-      onboardDone = false;
     }
 
     // Step selection
@@ -504,8 +477,17 @@ const $ = (s)=>document.querySelector(s);
 
     function goQuickRestore(e){
       e?.preventDefault?.();
-      // Always go to /backup (rewritten to backup.html by _redirects)
-      location.href = "/backup";
+      // ✅ Dedicated page for restore (FTDB may not be loaded on Gate)
+      // Also needed when Gate auto-opens the onboarding step.
+      try{
+        const u = new URL(location.href);
+        u.pathname = u.pathname.replace(/gate\.html$/i, "backup.html");
+        u.search = "";
+        u.hash = "";
+        location.href = u.toString();
+      }catch{
+        location.href = "backup.html";
+      }
     }
 
     // Quick restore (from PIN step)

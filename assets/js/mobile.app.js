@@ -671,6 +671,16 @@ document.addEventListener('click', (e)=>{
   function setPeople(arr){
     localStorage.setItem(LS.PEOPLE, JSON.stringify(arr||[]));
   }
+// --- helpers (mobile) ---
+function isFemale(p){
+  if(!p) return false;
+  const v = (p.gender ?? p.sex ?? p.g ?? p.genderCode ?? p.s ?? '').toString().toLowerCase().trim();
+  if(!v) return false;
+  return (v === 'f' || v === 'female' || v === 'woman' || v === 'girl' || v === 'կին' || v === 'աղջիկ' || v === 'k');
+}
+// Backward-compat (older builds referenced this)
+window.bindMenuHard = window.bindMenuHard || function(){};
+
   function byId(arr, id){ return arr.find(p=>String(p.id)===String(id)); }
 
   function nextId(){
