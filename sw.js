@@ -1,47 +1,51 @@
-/* sw.js — Tohmatsar PWA (Cloudflare Pages safe)
-   Key fixes:
-   - Bump CACHE VERSION on every release (otherwise old cached HTML/JS keeps breaking updates)
-   - Navigation (HTML) = network-first, with cache fallback
+/* sw.js — SAFE MODE (no crash, Cloudflare friendly)
+   Fixes:
+   - NO cache.addAll (never crash on missing files)
+   - NO route precache (/gate, /mobile)
+   - HTML = network-first
    - Assets = cache-first
 */
-const VERSION = "v10_0_1"; // <<< change this on every deploy/update
+
+const VERSION = "v10_0_9"; // ամեն deploy-ին փոխիր
 const STATIC_CACHE = `tohmatsar-static-${VERSION}`;
 const HTML_CACHE   = `tohmatsar-html-${VERSION}`;
 
-// Pre-cache only the essentials (avoid caching every JS/CSS forever)
+// Միայն իրական, պարտադիր ֆայլեր
 const CORE = [
-  "/",                // allow start_url
+  "/",
   "/index.html",
-  "/gate.html",
-  "/mobile.html",
-  "/backup.html",
-  "/manifest.webmanifest",
-  "/img/icons/icon-192.png",
-  "/img/icons/icon-512.png",
+  "/gate.html"
+  // mobile.html / backup.html intentionally NOT cached
 ];
 
+// ---- SAFE PRECACHE ----
+async function safePrecache() {
+  const cache = await caches.open(STATIC_CACHE);
+  for (const url of CORE) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (res && res.ok) await cache.put(url, res.clone());
+    } catch (e) {
+      // intentionally ignore (NEVER crash SW)
+    }
+  }
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(STATIC_CACHE);
-      await cache.addAll(CORE);
-      await self.skipWaiting();
-    })()
-  );
+  event.waitUntil(safePrecache());
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    (async () => {
-      const keys = await caches.keys();
-      await Promise.all(
-        keys
-          .filter((k) => ![STATIC_CACHE, HTML_CACHE].includes(k))
-          .map((k) => caches.delete(k))
-      );
-      await self.clients.claim();
-    })()
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter(k => ![STATIC_CACHE, HTML_CACHE].includes(k))
+        .map(k => caches.delete(k))
+    );
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
@@ -51,47 +55,50 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  const accept = req.headers.get("accept") || "";
-  const isHTML = req.mode === "navigate" || accept.includes("text/html");
+  const isHTML =
+    req.mode === "navigate" ||
+    req.headers.get("accept")?.includes("text/html");
 
-  // 1) HTML pages: NETWORK FIRST (prevents "stuck on old version")
+  // ---- HTML: NETWORK FIRST ----
   if (isHTML) {
-    event.respondWith(
-      (async () => {
-        try {
-          const fresh = await fetch(req, { cache: "no-store" });
-          const cache = await caches.open(HTML_CACHE);
-          cache.put(req, fresh.clone());
-          return fresh;
-        } catch (e) {
-          const cached = await caches.match(req);
-          return (
-            cached ||
-            (await caches.match("/index.html")) ||
-            new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } })
-          );
-        }
-      })()
-    );
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(req, { cache: "no-store" });
+        const cache = await caches.open(HTML_CACHE);
+        cache.put(req, fresh.clone());
+        return fresh;
+      } catch {
+        return (
+          (await caches.match(req)) ||
+          (await caches.match("/index.html")) ||
+          new Response("Offline", { status: 503 })
+        );
+      }
+    })());
     return;
   }
 
-  // 2) Static assets: CACHE FIRST
-  event.respondWith(
-    (async () => {
-      const cached = await caches.match(req);
-      if (cached) return cached;
+  // ---- ASSETS: CACHE FIRST ----
+  event.respondWith((async () => {
+    const cached = await caches.match(req);
+    if (cached) return cached;
 
-      try {
-        const fresh = await fetch(req);
-        if (fresh && fresh.status === 200) {
-          const cache = await caches.open(STATIC_CACHE);
-          cache.put(req, fresh.clone());
-        }
-        return fresh;
-      } catch (e) {
-        return new Response("", { status: 503, statusText: "Offline" });
+    try {
+      const fresh = await fetch(req);
+      if (fresh && fresh.ok) {
+        const cache = await caches.open(STATIC_CACHE);
+        cache.put(req, fresh.clone());
       }
-    })()
-  );
+      return fresh;
+    } catch {
+      return new Response("", { status: 503 });
+    }
+  })());
+});
+
+// ---- allow update banner / force refresh ----
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
