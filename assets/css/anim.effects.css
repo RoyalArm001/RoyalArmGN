@@ -7,7 +7,7 @@
   - Keep existing tree/link/node animations below.
 */
 
-html:not(.anim-off){ position: relative; }
+html:not(.anim-off):not(.no-anim){ position: relative; }
 
 /* Animated background directly on <body> (no pseudo overlays) */
 html:not(.anim-off) body{
@@ -178,3 +178,7 @@ html.anim-off .links .link{
 }
 html.anim-off .links .link.link-dots{ display:none !important; }
 
+
+
+/* Compatibility: older builds used html.no-anim */
+html.no-anim{ }

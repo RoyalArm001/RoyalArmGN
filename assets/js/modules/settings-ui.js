@@ -636,7 +636,7 @@
             <label class="ft-switch">
               <input id="pref-show-clock" type="checkbox">
               <span class="ft-slider"></span>
-              <span class="ft-slider"></span>
+              
             </label>
           </div>
 
@@ -648,7 +648,7 @@
             <label class="ft-switch">
               <input id="pref-show-legend" type="checkbox">
               <span class="ft-slider"></span>
-              <span class="ft-slider"></span>
+              
             </label>
           </div>
         </div>

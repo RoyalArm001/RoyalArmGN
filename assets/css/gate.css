@@ -6,7 +6,7 @@
 }
 
 html,body{ overflow-x:hidden; }
-body{ background: var(--gate-bg); min-height:100vh; }
+body{ background: var(--gate-bg); min-height:100vh; overflow:auto; -webkit-overflow-scrolling: touch; }
 
 .gate-wrap{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:28px 16px; }
 .gate-card{ width:min(760px, 100%); background: rgba(17, 22, 35, .70); border:1px solid rgba(255,255,255,.08); border-radius: 18px; box-shadow: 0 25px 70px rgba(0,0,0,.45); padding: 18px; backdrop-filter: blur(12px); }

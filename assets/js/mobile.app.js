@@ -115,7 +115,7 @@ function jparse(s, fallback){ try{return JSON.parse(s);}catch{ return fallback; 
     const rid = getRootId(people);
     const root = rid ? getPersonById(people, rid) : null;
     const nm = (root && root.name) ? String(root.name).trim() : '';
-    el.textContent = nm || 'Root';
+    el.textContent = 'Տոհմ';
   }
 
   function getChildren(people, id){
@@ -284,7 +284,78 @@ function jparse(s, fallback){ try{return JSON.parse(s);}catch{ return fallback; 
     if(btn){ e.preventDefault(); openDrawer(true); }
   }, {passive:false});
 
-  // ----- Focus Tree Renderer -----
+  // ----- Export current database (mobile) -----
+function exportBackupMobile(){
+  try{
+    const DB_KEYS = {
+      PEOPLE:   "ft_people_v1",
+      BRANCHES: "ft_branches_v1",
+      USERS:    "ft_users_v1",
+      SESSION:  "ft_session_v1",
+    };
+    const PREF_KEYS = [
+      "ft_mobile_showClock",
+      "ft_mobile_showStats",
+      "ft_mobile_showHelp",
+      "ft_mobile_bg_mode_v1",
+      "ft_mobile_bg_anim_v1",
+      "ft_mobile_color_root_v1",
+      "ft_mobile_color_child_v1",
+      "ft_mobile_admin_autologin_v1",
+      "ft_ui_animations_v1",
+    ];
+    const jread = (k, fallback)=>{
+      try{
+        const v = localStorage.getItem(k);
+        if(v===null) return fallback;
+        return JSON.parse(v);
+      }catch(e){
+        return fallback;
+      }
+    };
+
+    const backup = {
+      meta: {
+        app: "tohmatsar-local",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+      },
+      data: {
+        users: jread(DB_KEYS.USERS, []),
+        branches: jread(DB_KEYS.BRANCHES, []),
+        people: jread(DB_KEYS.PEOPLE, []),
+        session: jread(DB_KEYS.SESSION, null),
+        prefs: PREF_KEYS.reduce((acc,k)=>{ 
+          const v = localStorage.getItem(k); 
+          if(v!==null) acc[k]=v; 
+          return acc; 
+        }, {}),
+      },
+    };
+
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"});
+    const a = document.createElement("a");
+    const ts = new Date().toISOString().replace(/[:.]/g,'-');
+    a.download = `tohmatsar-backup-${ts}.json`;
+    a.href = URL.createObjectURL(blob);
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    toast("Export ✅");
+  }catch(e){
+    toast(e?.message || "Չստացվեց");
+  }
+}
+
+document.addEventListener('click', (e)=>{
+  const btn = e.target && e.target.closest ? e.target.closest('[data-action="export"]') : null;
+  if(btn){
+    e.preventDefault();
+    exportBackupMobile();
+  }
+}, {passive:false});
+
+// ----- Focus Tree Renderer -----
   function setFocus(id, opts={}){
     if(!id) return;
     const animate = (opts.animate !== false);
@@ -371,6 +442,58 @@ function jparse(s, fallback){ try{return JSON.parse(s);}catch{ return fallback; 
     linesSvg.style.transformOrigin = '0 0';
   }
 
+  // ----- Auto-fit (zoom-out only) -----
+  // Ensures all node names are visible without manual zooming.
+  // Never zooms in; only zooms out when content doesn't fit.
+  function autoFitIfNeeded(){
+    const wrap = $('#mFocusTree');
+    const nodes = $$('#mFocusNodes .m-node');
+    if(!wrap || !nodes.length) return;
+
+    const W = wrap.clientWidth || 0;
+    const H = wrap.clientHeight || 0;
+    if(W < 10 || H < 10) return;
+
+    const wr = wrap.getBoundingClientRect();
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
+    for(const n of nodes){
+      const r = n.getBoundingClientRect();
+      const x1 = r.left - wr.left;
+      const y1 = r.top  - wr.top;
+      const x2 = x1 + r.width;
+      const y2 = y1 + r.height;
+      minX = Math.min(minX, x1);
+      minY = Math.min(minY, y1);
+      maxX = Math.max(maxX, x2);
+      maxY = Math.max(maxY, y2);
+    }
+
+    const bw = (maxX - minX);
+    const bh = (maxY - minY);
+    if(!(bw > 0 && bh > 0)) return;
+
+    const pad = 28; // safe padding for rounded cards and bottom nav
+    const scaleX = (W - pad*2) / bw;
+    const scaleY = (H - pad*2) / bh;
+
+    // Only zoom OUT; cap at current scale and at 1.0
+    const target = Math.min(1, VIEW.scale, scaleX, scaleY);
+
+    // If everything already fits, do nothing
+    if(!(target < VIEW.scale - 0.001)) return;
+
+    // Respect min scale used elsewhere in this file
+    VIEW.scale = Math.max(0.22, target);
+
+    // Center the content inside viewport
+    VIEW.x = (W - bw * VIEW.scale) / 2 - (minX * VIEW.scale);
+    VIEW.y = (H - bh * VIEW.scale) / 2 - (minY * VIEW.scale);
+
+    applyView();
+  }
+
+
   function resetView(){
     VIEW.x = 0; VIEW.y = 0; VIEW.scale = 1;
     applyView();
@@ -392,6 +515,13 @@ function jparse(s, fallback){ try{return JSON.parse(s);}catch{ return fallback; 
     }
 
     wrap.addEventListener('touchstart', (e)=>{
+      // Do NOT hijack touches on UI controls (buttons, inputs, menus, modals)
+      try{
+        const t = e.target;
+        if(t && t.closest && t.closest('button,a,input,textarea,select,label,.m-controls,.m-mini,.mMenu,.mPanel,.drawer,.modal,.m-bottom,.m-nav')){
+          return;
+        }
+      }catch{}
       try{ e.preventDefault(); }catch{}
       if(e.touches.length===1){
         dragging = true; pinch=false;
@@ -405,10 +535,17 @@ function jparse(s, fallback){ try{return JSON.parse(s);}catch{ return fallback; 
     }, {passive:false});
 
     wrap.addEventListener('touchmove', (e)=>{
+      // Do NOT hijack touches on UI controls
+      try{
+        const t = e.target;
+        if(t && t.closest && t.closest('button,a,input,textarea,select,label,.m-controls,.m-mini,.mMenu,.mPanel,.drawer,.modal,.m-bottom,.m-nav')){
+          return;
+        }
+      }catch{}
       try{ e.preventDefault(); }catch{}
       if(pinch && e.touches.length===2){
         const d = dist(e.touches[0], e.touches[1]);
-        const s = Math.min(2.2, Math.max(.65, startScale * (d/startDist)));
+        const s = Math.min(2.2, Math.max(.22, startScale * (d/startDist)));
         VIEW.scale = s;
         applyView();
         return;
@@ -450,7 +587,7 @@ function jparse(s, fallback){ try{return JSON.parse(s);}catch{ return fallback; 
     wrap.addEventListener('wheel', (e)=>{
       const delta = (e.deltaY || 0);
       const factor = delta > 0 ? 0.92 : 1.08;
-      VIEW.scale = Math.min(2.2, Math.max(.65, VIEW.scale * factor));
+      VIEW.scale = Math.min(2.2, Math.max(.22, VIEW.scale * factor));
       applyView();
     }, {passive:false});
   }
@@ -689,7 +826,7 @@ function jparse(s, fallback){ try{return JSON.parse(s);}catch{ return fallback; 
       const len = Math.max(1, Math.ceil(p.getTotalLength()));
       p.style.setProperty('--dash', String(len));
       p.classList.add('is-anim');
-      if(!document.documentElement.classList.contains('no-anim')){
+      if(!document.documentElement.classList.contains('anim-off')){
         // kick to end on next frame
         requestAnimationFrame(()=>{ p.style.strokeDashoffset = '0'; });
       }else{
@@ -914,6 +1051,7 @@ function renderFocusTree(opts={}){
     });
 // keep current pan/zoom transform
     applyView();
+    autoFitIfNeeded();
   }
 
   // ----- Search -----

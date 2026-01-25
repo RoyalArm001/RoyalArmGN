@@ -1,79 +1,97 @@
-const VERSION = "v10_0_9";           // ամեն deploy-ին փոխիր
-const STATIC_CACHE = `ft_static_${VERSION}`;
-const HTML_CACHE = `ft_html_${VERSION}`;
+/* sw.js — Tohmatsar PWA (Cloudflare Pages safe)
+   Key fixes:
+   - Bump CACHE VERSION on every release (otherwise old cached HTML/JS keeps breaking updates)
+   - Navigation (HTML) = network-first, with cache fallback
+   - Assets = cache-first
+*/
+const VERSION = "v10_0_1"; // <<< change this on every deploy/update
+const STATIC_CACHE = `tohmatsar-static-${VERSION}`;
+const HTML_CACHE   = `tohmatsar-html-${VERSION}`;
 
-// Մի՛ cache արա /gate կամ /mobile route-երը (redirect կարող են տալ)
-// Cache արա միայն իրական ֆայլերը (.html) ու assets-ը
-const PRECACHE = [
-  "/",
+// Pre-cache only the essentials (avoid caching every JS/CSS forever)
+const CORE = [
+  "/",                // allow start_url
   "/index.html",
   "/gate.html",
-  "/mobile.html",         // եթե չունես՝ հանիր
-  "/assets/css/base.css",
-  "/assets/css/ui.css",
-  "/assets/css/gate.css",
-  "/assets/js/core/app.boot.js",
+  "/mobile.html",
+  "/backup.html",
+  "/manifest.webmanifest",
+  "/img/icons/icon-192.png",
+  "/img/icons/icon-512.png",
 ];
 
-// ✅ Safe precache՝ չի պայթի, եթե 1 ֆայլ fail լինի
-async function safePrecache() {
-  const cache = await caches.open(STATIC_CACHE);
-
-  for (const url of PRECACHE) {
-    try {
-      const res = await fetch(url, { cache: "no-store" });
-      if (res && res.ok) await cache.put(url, res.clone());
-    } catch (e) {
-      // ignore single-file failures
-    }
-  }
-}
-
 self.addEventListener("install", (event) => {
-  event.waitUntil(safePrecache());
-  self.skipWaiting();
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(STATIC_CACHE);
+      await cache.addAll(CORE);
+      await self.skipWaiting();
+    })()
+  );
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(k => ![STATIC_CACHE, HTML_CACHE].includes(k)).map(k => caches.delete(k)));
-    await self.clients.claim();
-  })());
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((k) => ![STATIC_CACHE, HTML_CACHE].includes(k))
+          .map((k) => caches.delete(k))
+      );
+      await self.clients.claim();
+    })()
+  );
 });
 
-// HTML -> network-first, մնացածը -> cache-first
 self.addEventListener("fetch", (event) => {
   const req = event.request;
+  if (req.method !== "GET") return;
+
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return;
+  if (url.origin !== self.location.origin) return;
 
-  const isHTML = req.mode === "navigate" || req.headers.get("accept")?.includes("text/html");
+  const accept = req.headers.get("accept") || "";
+  const isHTML = req.mode === "navigate" || accept.includes("text/html");
 
+  // 1) HTML pages: NETWORK FIRST (prevents "stuck on old version")
   if (isHTML) {
-    event.respondWith((async () => {
-      try {
-        const fresh = await fetch(req);
-        const cache = await caches.open(HTML_CACHE);
-        cache.put(req, fresh.clone());
-        return fresh;
-      } catch {
-        return (await caches.match(req)) || (await caches.match("/index.html"));
-      }
-    })());
+    event.respondWith(
+      (async () => {
+        try {
+          const fresh = await fetch(req, { cache: "no-store" });
+          const cache = await caches.open(HTML_CACHE);
+          cache.put(req, fresh.clone());
+          return fresh;
+        } catch (e) {
+          const cached = await caches.match(req);
+          return (
+            cached ||
+            (await caches.match("/index.html")) ||
+            new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } })
+          );
+        }
+      })()
+    );
     return;
   }
 
-  event.respondWith((async () => {
-    const cached = await caches.match(req);
-    if (cached) return cached;
-    const fresh = await fetch(req);
-    const cache = await caches.open(STATIC_CACHE);
-    cache.put(req, fresh.clone());
-    return fresh;
-  })());
-});
+  // 2) Static assets: CACHE FIRST
+  event.respondWith(
+    (async () => {
+      const cached = await caches.match(req);
+      if (cached) return cached;
 
-self.addEventListener("message", (event) => {
-  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.status === 200) {
+          const cache = await caches.open(STATIC_CACHE);
+          cache.put(req, fresh.clone());
+        }
+        return fresh;
+      } catch (e) {
+        return new Response("", { status: 503, statusText: "Offline" });
+      }
+    })()
+  );
 });

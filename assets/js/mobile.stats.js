@@ -12,11 +12,11 @@
     if(!g) return 'u';
 
     // female
-    if(g==='f' || g==='female' || g==='2' || g==='k' || g.includes('կին') || g.includes('իգ') || g.includes('woman') || g.includes('female')){
+    if(g==='f' || g==='female' || g==='2' || g==='k' || g==='կ' || g.includes('կին') || g.includes('իգ') || g.includes('woman') || g.includes('female')){
       return 'f';
     }
     // male
-    if(g==='m' || g==='male' || g==='1' || g==='t' || g.includes('տղ') || g.includes('արա') || g.includes('man') || g.includes('male')){
+    if(g==='m' || g==='male' || g==='1' || g==='t' || g==='տ' || g.includes('տղ') || g.includes('արա') || g.includes('man') || g.includes('male')){
       return 'm';
     }
     return 'u';
@@ -35,7 +35,7 @@
   }
 
   function getParentId(p){
-    return (p && (p.parentId ?? p.parent ?? p.pid ?? p.parent_id)) ?? null;
+    return (p && (p.parentId ?? p.fatherId ?? p.motherId ?? p.parent ?? p.father ?? p.mother ?? p.pid ?? p.parent_id ?? p.father_id ?? p.mother_id)) ?? null;
   }
 
   function getName(p){
@@ -53,8 +53,16 @@
   }
 
   function getPeople(){
-    const arr = jparse(localStorage.getItem(LS_PEOPLE) || '[]', []);
-    return Array.isArray(arr) ? arr.filter(Boolean) : [];
+    const raw = localStorage.getItem(LS_PEOPLE);
+    const arr = jparse(raw || '[]', []);
+    if(Array.isArray(arr) && arr.length) return arr.filter(Boolean);
+
+    // Fallback to in-memory data (demo / freshly loaded data/people.js) used by desktop
+    const fromState = (window.FTAppState && typeof window.FTAppState.getPeople === 'function') ? window.FTAppState.getPeople() : null;
+    if(Array.isArray(fromState) && fromState.length) return fromState.filter(Boolean);
+
+    const fromFT = (window.FT && Array.isArray(window.FT.people)) ? window.FT.people : [];
+    return Array.isArray(fromFT) ? fromFT.filter(Boolean) : [];
   }
 
   function setText(id, v){
@@ -85,7 +93,7 @@
   function pickRoot(people, byId, children){
     // Prefer explicit saved root id
     try{
-      const saved = localStorage.getItem(\"ft_root_id_v1\");
+      const saved = localStorage.getItem("ft_root_id_v1");
       if(saved){
         const s = String(saved).trim();
         if(byId.has(s)) return s;
@@ -169,10 +177,8 @@
       let key = '';
 
       const clanField = getClanField(p);
-      if(clanField){
-        key = 'clan:' + clanField.toLowerCase();
-        label = clanField;
-      }else if(rootId){
+      // Prefer computed clans from the tree root (root children) to avoid garbage/manual clan fields.
+      if(rootId){
         const clanChildId = computeClanIdForPerson(sid, rootId, byId);
         if(clanChildId){
           const child = byId.get(clanChildId);
@@ -180,11 +186,21 @@
           label = `${childName}ի որդիները`;
           key = 'child:' + clanChildId;
         }else{
-          // orphan / unlinked → skip from clan list
+          // orphan / unlinked → fallback to explicit clan field if present
+          if(clanField){
+            key = 'clan:' + clanField.toLowerCase();
+            label = clanField;
+          }else{
+            continue;
+          }
+          }
+      }else{
+        if(clanField){
+          key = 'clan:' + clanField.toLowerCase();
+          label = clanField;
+        }else{
           continue;
         }
-      }else{
-        continue;
       }
 
       const g = ensure(key, label);

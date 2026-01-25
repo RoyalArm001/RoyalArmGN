@@ -153,3 +153,11 @@ body.ft-anim-off svg path{
 /* sub clock under title */
 .ft-mobile-title{position:relative;}
 .ft-mobile-subclock{display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:800; letter-spacing:.6px; opacity:.92; margin-top:6px; line-height:1; padding:4px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.22); box-shadow: inset 0 0 18px rgba(0,0,0,.35);}
+/* Clan/List titles must keep original casing */
+.clan-name,
+.clan-title,
+.clan-item-title,
+#clansList h3,
+#clansList .title {
+  text-transform: none !important;
+}
