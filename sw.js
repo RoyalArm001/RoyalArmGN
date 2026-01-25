@@ -1,68 +1,79 @@
-/* sw.js — Tohmatsar PWA (offline-first, cache-first) */
-const CACHE = "tohmatsar-v9_7_12";
-const CORE = [
-  "./",
-  "./index.html",
-  "./mobile.html",
-  "./mobile-contact.html",
-  "./mobile-about.html",
-  "./mobile-help.html",
-  "./mobile-author.html",
-  "./mobile-stats.html",
-  "./gate.html",
-  "./backup.html",
-  "./manifest.webmanifest",
-  "./img/icons/icon-192.png",
-  "./img/icons/icon-512.png",
+const VERSION = "v10_0_9";           // ամեն deploy-ին փոխիր
+const STATIC_CACHE = `ft_static_${VERSION}`;
+const HTML_CACHE = `ft_html_${VERSION}`;
+
+// Մի՛ cache արա /gate կամ /mobile route-երը (redirect կարող են տալ)
+// Cache արա միայն իրական ֆայլերը (.html) ու assets-ը
+const PRECACHE = [
+  "/",
+  "/index.html",
+  "/gate.html",
+  "/mobile.html",         // եթե չունես՝ հանիր
+  "/assets/css/base.css",
+  "/assets/css/ui.css",
+  "/assets/css/gate.css",
+  "/assets/js/core/app.boot.js",
 ];
 
+// ✅ Safe precache՝ չի պայթի, եթե 1 ֆայլ fail լինի
+async function safePrecache() {
+  const cache = await caches.open(STATIC_CACHE);
+
+  for (const url of PRECACHE) {
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (res && res.ok) await cache.put(url, res.clone());
+    } catch (e) {
+      // ignore single-file failures
+    }
+  }
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting())
-  );
+  event.waitUntil(safePrecache());
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.map((k) => (k === CACHE ? null : caches.delete(k))))
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => ![STATIC_CACHE, HTML_CACHE].includes(k)).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
+// HTML -> network-first, մնացածը -> cache-first
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET") return;
-
   const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
 
-  // only handle same-origin
-  if (url.origin !== self.location.origin) return;
+  const isHTML = req.mode === "navigate" || req.headers.get("accept")?.includes("text/html");
 
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        // cache successful basic responses
-        if (res && res.status === 200 && (res.type === "basic" || res.type === "cors")) {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(()=>{});
-        }
-        return res;
-      }).catch(() => {
-        // Offline fallback MUST return a Response.
-        // If this is a navigation, serve cached index.
-        if (req.mode === "navigate") {
-          return caches.match("./index.html").then((r) => r || new Response("Offline", { status: 503 }));
-        }
-        // For assets / API-like GETs: return a small 503 response instead of null,
-        // otherwise respondWith throws: "Failed to convert value to 'Response'".
-        return new Response("", {
-          status: 503,
-          statusText: "Offline",
-          headers: { "Content-Type": "text/plain; charset=utf-8" },
-        });
-      });
-    })
-  );
+  if (isHTML) {
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(req);
+        const cache = await caches.open(HTML_CACHE);
+        cache.put(req, fresh.clone());
+        return fresh;
+      } catch {
+        return (await caches.match(req)) || (await caches.match("/index.html"));
+      }
+    })());
+    return;
+  }
+
+  event.respondWith((async () => {
+    const cached = await caches.match(req);
+    if (cached) return cached;
+    const fresh = await fetch(req);
+    const cache = await caches.open(STATIC_CACHE);
+    cache.put(req, fresh.clone());
+    return fresh;
+  })());
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
