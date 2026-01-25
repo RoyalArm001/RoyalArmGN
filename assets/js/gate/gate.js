@@ -654,3 +654,15 @@ $("#btn-demo")?.addEventListener("click", ()=>{
   if(document.readyState !== "loading") wire();
   else document.addEventListener("DOMContentLoaded", wire, { once:true });
 })();
+function ftIsMobile() {
+  return (
+    window.matchMedia("(max-width: 820px)").matches ||
+    navigator.maxTouchPoints > 0
+  );
+}
+
+// եթե ուզում ես gate-ում էլ ավտոմատ տանի mobile էջ
+if (ftIsMobile() && !location.pathname.includes("mobile")) {
+  // միայն եթե իրականում ունես mobile.html
+  location.replace("/mobile");
+}
