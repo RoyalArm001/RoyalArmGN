@@ -19,36 +19,29 @@
   const jparse = (s, fb=null)=>{ try{ return JSON.parse(s); }catch{ return fb; } };
   const jstore = (k, v)=>localStorage.setItem(k, JSON.stringify(v));
 
-  async async function importBackupFromFile(file, { keepSession=false }={}){
+  async function importBackupFromFile(file, { keepSession=false }={}){
     if(!file) throw new Error("NO_FILE");
     const text = await file.text();
+    const obj = jparse(text, null);
+    if(!obj || !obj.meta || !obj.data) throw new Error("BAD_FORMAT");
+    if(obj.meta.app && obj.meta.app !== "tohmatsar-local") throw new Error("WRONG_APP");
+    if(obj.meta.version !== 1) throw new Error("VERSION_MISMATCH");
 
-    let obj = jparse(text, null);
-    if(!obj) throw new Error("BAD_FORMAT");
-
-    // ✅ Support NEW format: { meta, data:{ users, branches, people, prefs } }
-    // ✅ Support OLD format: { users, branches, people } OR { data:{...} } without meta
-    const data = (obj.data && typeof obj.data === "object") ? obj.data : obj;
-
-    const users    = Array.isArray(data.users)    ? data.users    : [];
-    const branches = Array.isArray(data.branches) ? data.branches : [];
-    const people   = Array.isArray(data.people)   ? data.people   : [];
-
-    if(users.length===0 && branches.length===0 && people.length===0){
-      throw new Error("WRONG_APP");
-    }
+    const users    = Array.isArray(obj.data.users)    ? obj.data.users    : [];
+    const branches = Array.isArray(obj.data.branches) ? obj.data.branches : [];
+    const people   = Array.isArray(obj.data.people)   ? obj.data.people   : [];
 
     jstore(USERS_KEY, users);
     jstore(BRANCHES_KEY, branches);
     jstore(PEOPLE_KEY, people);
 
-    // Restore exported UI prefs (optional)
-    const prefs = (data && data.prefs && typeof data.prefs === "object") ? data.prefs : null;
-    if(prefs){
-      Object.keys(prefs).forEach((k)=>{
-        try{ localStorage.setItem(k, String(prefs[k])); }catch(e){}
-      });
-    }
+// Restore exported UI prefs (optional)
+const prefs = (obj.data && obj.data.prefs && typeof obj.data.prefs === "object") ? obj.data.prefs : null;
+if(prefs){
+  Object.keys(prefs).forEach((k)=>{
+    try{ localStorage.setItem(k, String(prefs[k])); }catch(e){}
+  });
+}
 
     if(!keepSession){
       localStorage.removeItem(SESSION_KEY);
@@ -56,6 +49,8 @@
 
     // Ensure gate won't block after restore
     localStorage.setItem(KEY_UNLOCK, "1");
+    // ✅ After importing an existing tree, onboarding is already "done"
+    // Otherwise index.html would redirect back to gate.html.
     localStorage.setItem(KEY_ONBOARD, "1");
     localStorage.removeItem(KEY_DEMO);
     localStorage.setItem(KEY_PINLABEL, "RESTORED");
@@ -66,26 +61,25 @@
   function goIndex(){
     try{
       const u = new URL(location.href);
-      // supports /backup and /backup.html (and subfolders)
-      u.pathname = u.pathname.replace(/backup(?:\.html)?\/?$/i, "index.html");
+      // works even if site is hosted in subfolder
+      u.pathname = u.pathname.replace(/backup\.html$/i, "index.html");
       u.search = "";
       u.hash = "";
       location.replace(u.toString());
     }catch{
-      location.replace("/index.html");
+      location.replace("index.html");
     }
   }
 
   function goGate(){
     try{
       const u = new URL(location.href);
-      // supports /backup and /backup.html (and subfolders)
-      u.pathname = u.pathname.replace(/backup(?:\.html)?\/?$/i, "gate");
+      u.pathname = u.pathname.replace(/backup\.html$/i, "gate.html");
       u.search = "";
       u.hash = "";
-      location.replace(u.toString());
+      location.href = u.toString();
     }catch{
-      location.replace("/gate");
+      location.href = "gate.html";
     }
   }
 
