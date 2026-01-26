@@ -1,6 +1,5 @@
 // assets/js/backup.page.js
-// Standalone Quick Restore page (Backup Import) — no login/pass/pin
-// ✅ Mobile-safe (no async/await syntax requirements), accepts multiple app ids.
+// Standalone Quick Restore page (Backup Import) — no async/await (max compatibility)
 (function () {
   "use strict";
 
@@ -11,129 +10,117 @@
 
   // Gate flags (so index opens directly after restore)
   const KEY_UNLOCK   = "ft_gate_unlocked_v1";
-  const KEY_ONBOARD  = "ft_onboard_done_v1";
   const KEY_DEMO     = "ft_demo_mode_v1";
-  const KEY_PINLABEL = "ft_pin_label_v1";
+  const KEY_PINLABEL = "ft_gate_pin_label_v1";
+  const KEY_ONBOARD  = "ft_onboard_done_v1";
 
-  const ALLOWED_APPS = {
-    "tohmatsar-local": true,
-    "tohmatsar": true,
-    "tohmatsar-pwa": true
-  };
+  const $ = (id) => document.getElementById(id);
+  const note = (t) => { const el = $("restore-note"); if (el) el.textContent = t || ""; };
 
-  function $(id){ return document.getElementById(id); }
-
-  function note(msg){
-    const el = $("backup-note");
-    if(!el) { try{ alert(msg); }catch(e){}; return; }
-    el.textContent = msg;
-    el.style.opacity = "1";
+  function jparse(s, fallback) {
+    try { return JSON.parse(s); } catch (e) { return fallback; }
   }
 
-  function jparse(txt, fallback){
-    try { return JSON.parse(txt); } catch(e){ return fallback; }
+  function jstore(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
   }
 
-  function jstore(key, obj){
-    try { localStorage.setItem(key, JSON.stringify(obj)); } catch(e){}
-  }
-
-  function readFileAsText(file){
-    return new Promise(function(resolve, reject){
-      try{
-        const r = new FileReader();
-        r.onerror = function(){ reject(new Error("READ_FAIL")); };
-        r.onload  = function(){ resolve(String(r.result || "")); };
-        r.readAsText(file);
-      }catch(e){ reject(e); }
+  function readFileAsText(file) {
+    return new Promise(function (resolve, reject) {
+      try {
+        const reader = new FileReader();
+        reader.onerror = function () { reject(new Error("READ_ERROR")); };
+        reader.onload = function (e) { resolve(String(e.target && e.target.result || "")); };
+        reader.readAsText(file);
+      } catch (err) {
+        reject(err);
+      }
     });
   }
 
-  function importBackupObject(obj, opts){
+  function isTohmatsarApp(app) {
+    // Accept historical labels too (some exports may vary)
+    return !app || app === "tohmatsar-local" || app === "tohmatsar" || app === "tohmatsar-pwa";
+  }
+
+  function importBackupFromFile(file, opts) {
     opts = opts || {};
     const keepSession = !!opts.keepSession;
 
-    if(!obj || !obj.meta || !obj.data) throw new Error("BAD_FORMAT");
+    if (!file) return Promise.reject(new Error("NO_FILE"));
 
-    // App check (soft but strict if provided)
-    const app = obj.meta.app;
-    if(app && !ALLOWED_APPS[String(app)]) throw new Error("WRONG_APP");
-
-    // Version check (v1)
-    const ver = Number(obj.meta.version);
-    if(ver !== 1) throw new Error("VERSION_MISMATCH");
-
-    const users    = Array.isArray(obj.data.users)    ? obj.data.users    : [];
-    const branches = Array.isArray(obj.data.branches) ? obj.data.branches : [];
-    const people   = Array.isArray(obj.data.people)   ? obj.data.people   : [];
-
-    jstore(USERS_KEY, users);
-    jstore(BRANCHES_KEY, branches);
-    jstore(PEOPLE_KEY, people);
-
-    // Restore exported UI prefs (optional)
-    const prefs = (obj.data && obj.data.prefs && typeof obj.data.prefs === "object") ? obj.data.prefs : null;
-    if(prefs){
-      Object.keys(prefs).forEach(function(k){
-        try{ localStorage.setItem(k, String(prefs[k])); }catch(e){}
-      });
-    }
-
-    if(!keepSession){
-      try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
-    }
-
-    // Ensure gate won't block after restore
-    try{ localStorage.setItem(KEY_UNLOCK, "1"); }catch(e){}
-    try{ localStorage.setItem(KEY_ONBOARD, "1"); }catch(e){}
-    try{ localStorage.removeItem(KEY_DEMO); }catch(e){}
-    try{ localStorage.setItem(KEY_PINLABEL, "RESTORED"); }catch(e){}
-
-    return { users: users.length, branches: branches.length, people: people.length };
-  }
-
-  function doImport(file){
-    if(!file) return Promise.reject(new Error("NO_FILE"));
-    return readFileAsText(file).then(function(text){
-      // Remove UTF-8 BOM if present
-      if(text && text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    return readFileAsText(file).then(function (text) {
       const obj = jparse(text, null);
-      return importBackupObject(obj, { keepSession: false });
+      if (!obj || !obj.meta || !obj.data) throw new Error("BAD_FORMAT");
+      if (!isTohmatsarApp(obj.meta.app)) throw new Error("WRONG_APP");
+      if (obj.meta.version !== 1) throw new Error("VERSION_MISMATCH");
+
+      const users    = Array.isArray(obj.data.users)    ? obj.data.users    : [];
+      const branches = Array.isArray(obj.data.branches) ? obj.data.branches : [];
+      const people   = Array.isArray(obj.data.people)   ? obj.data.people   : [];
+
+      jstore(USERS_KEY, users);
+      jstore(BRANCHES_KEY, branches);
+      jstore(PEOPLE_KEY, people);
+
+      // Optional prefs passthrough
+      const prefs = (obj.data && obj.data.prefs && typeof obj.data.prefs === "object") ? obj.data.prefs : null;
+      if (prefs) {
+        Object.keys(prefs).forEach(function (k) {
+          try { localStorage.setItem(k, String(prefs[k])); } catch (e) {}
+        });
+      }
+
+      if (!keepSession) localStorage.removeItem(SESSION_KEY);
+
+      // Ensure gate won't block after restore
+      localStorage.setItem(KEY_UNLOCK, "1");
+      localStorage.setItem(KEY_ONBOARD, "1");
+      localStorage.removeItem(KEY_DEMO);
+      localStorage.setItem(KEY_PINLABEL, "RESTORED");
+
+      return { users: users.length, branches: branches.length, people: people.length };
     });
   }
 
-  function go(href){
-    try{
-      // small delay so note can render
-      setTimeout(function(){ location.href = href; }, 120);
-    }catch(e){}
-  }
+  function wireUI() {
+    const fileInput = $("backupFile") || $("backup-file") || $("restoreFile");
+    const btnImport = $("btn-restore") || $("btnRestore") || $("restoreBtn") || $("btn-import");
+    const chkKeepSession = $("keepSession");
 
-  function bind(){
-    const btn = $("btnRestore");
-    const inp = $("backup-file");
-    if(!btn || !inp) return;
+    if (!fileInput) return;
 
-    btn.addEventListener("click", function(){
-      const f = (inp.files && inp.files[0]) ? inp.files[0] : null;
-      note("⏳ Վերականգնում...");
-      doImport(f).then(function(res){
-        note("✅ Վերականգնվեց ("+res.people+" մարդ)");
-        go("mobile.html");
-      }).catch(function(err){
-        let msg = "❌ Չստացվեց վերականգնել";
-        const code = String(err && err.message ? err.message : "");
-        if(code === "BAD_FORMAT") msg = "❌ Backup ֆայլի ձևաչափը սխալ է";
-        else if(code === "WRONG_APP") msg = "❌ Սա Տոհմածառի backup չէ";
-        else if(code === "VERSION_MISMATCH") msg = "❌ Backup-ի տարբերակը չի համապատասխանում";
-        else if(code === "NO_FILE") msg = "❌ Ընտրիր backup ֆայլը";
-        note(msg);
-      });
+    function runImport() {
+      const file = fileInput.files && fileInput.files[0];
+      note("Վերականգնում...");
+
+      importBackupFromFile(file, { keepSession: !!(chkKeepSession && chkKeepSession.checked) })
+        .then(function (res) {
+          note("✅ Վերականգնվեց (" + res.people + " մարդ)");
+          // Go to mobile tree
+          setTimeout(function () { location.href = "mobile.html"; }, 300);
+        })
+        .catch(function (err) {
+          const msg = (err && err.message) ? err.message : String(err);
+          if (msg === "WRONG_APP") note("❌ Սա Տոհմածառի backup չէ");
+          else if (msg === "VERSION_MISMATCH") note("❌ Backup-ի տարբերակը չի համընկնում");
+          else if (msg === "BAD_FORMAT") note("❌ Backup ֆայլը սխալ ֆորմատ ունի");
+          else if (msg === "NO_FILE") note("❌ Ընտրիր backup ֆայլը");
+          else note("❌ Սխալ․ " + msg);
+        });
+    }
+
+    if (btnImport) {
+      btnImport.addEventListener("click", function (e) { e.preventDefault(); runImport(); });
+      btnImport.addEventListener("pointerdown", function (e) { e.preventDefault(); runImport(); });
+    }
+
+    // Auto-run on file pick (optional)
+    fileInput.addEventListener("change", function () {
+      // if no explicit button, import immediately
+      if (!btnImport) runImport();
     });
   }
 
-  // boot
-  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
-  else bind();
-
+  document.addEventListener("DOMContentLoaded", wireUI);
 })();
