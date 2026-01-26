@@ -550,7 +550,7 @@ html:not(.no-anim) .m-node.is-focus{
 .m-name{flex:1;min-width:0;text-align:center;}
 padding-right:56px;}
 .m-mini{width:28px;height:28px;border-radius:999px;border:1px solid rgba(148,163,184,.55);background:rgba(255,255,255,.85);color:#0f172a;font-weight:900;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(2,6,23,.12);}
-\.m-mini.danger{background:linear-gradient(180deg, #fff1f2, #fff); border-color:color-mix(in srgb, #fb7185 35%, var(--m-border));}
+.m-mini.danger{background:linear-gradient(180deg, #fff1f2, #fff); border-color:color-mix(in srgb, #fb7185 35%, var(--m-border));}
 
 
 
