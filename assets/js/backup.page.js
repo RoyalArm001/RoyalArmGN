@@ -19,56 +19,43 @@
   const jparse = (s, fb=null)=>{ try{ return JSON.parse(s); }catch{ return fb; } };
   const jstore = (k, v)=>localStorage.setItem(k, JSON.stringify(v));
 
-  function readFileAsText(file){
-    // Compatibility: use FileReader for older browsers; fallback to file.text() when available
-    return new Promise((resolve, reject)=>{
-      try{
-        if(file && typeof file.text === "function"){
-          file.text().then(resolve).catch(()=>{
-            const r = new FileReader();
-            r.onerror = ()=>reject(new Error("READ_FAIL"));
-            r.onload = ()=>resolve(String(r.result||""));
-            r.readAsText(file);
-          });
-          return;
-        }
-        const r = new FileReader();
-        r.onerror = ()=>reject(new Error("READ_FAIL"));
-        r.onload = ()=>resolve(String(r.result||""));
-        r.readAsText(file);
-      }catch(e){ reject(e); }
-    });
-  }
+  async function importBackupFromFile(file, { keepSession=false }={}){
+    if(!file) throw new Error("NO_FILE");
+    const text = await file.text();
+    const obj = jparse(text, null);
+    if(!obj || !obj.meta || !obj.data) throw new Error("BAD_FORMAT");
+    if(obj.meta.app && obj.meta.app !== "tohmatsar-local") throw new Error("WRONG_APP");
+    if(obj.meta.version !== 1) throw new Error("VERSION_MISMATCH");
 
-  function importBackupFromFile(file, opts){
-    opts = opts || {};
-    const keepSession = !!opts.keepSession;
-    if(!file) return Promise.reject(new Error("NO_FILE"));
-    return readFileAsText(file).then((text)=>{
-      const obj = jparse(text, null);
-      if(!obj || !obj.meta || !obj.data) throw new Error("BAD_FORMAT");
-      if(String(obj.meta.app||"").toLowerCase() !== "tohmatsar") throw new Error("WRONG_APP");
+    const users    = Array.isArray(obj.data.users)    ? obj.data.users    : [];
+    const branches = Array.isArray(obj.data.branches) ? obj.data.branches : [];
+    const people   = Array.isArray(obj.data.people)   ? obj.data.people   : [];
 
-      // version gate (soft)
-      const v = String(obj.meta.version||"");
-      if(v && !/^v?9\./.test(v)) throw new Error("VERSION_MISMATCH");
+    jstore(USERS_KEY, users);
+    jstore(BRANCHES_KEY, branches);
+    jstore(PEOPLE_KEY, people);
 
-      const data = obj.data || {};
-      const people = Array.isArray(data.people) ? data.people : [];
-      const branches = Array.isArray(data.branches) ? data.branches : [];
-      const users = Array.isArray(data.users) ? data.users : [];
+// Restore exported UI prefs (optional)
+const prefs = (obj.data && obj.data.prefs && typeof obj.data.prefs === "object") ? obj.data.prefs : null;
+if(prefs){
+  Object.keys(prefs).forEach((k)=>{
+    try{ localStorage.setItem(k, String(prefs[k])); }catch(e){}
+  });
+}
 
-      // restore
-      jstore("ft_people_v1", people);
-      jstore("ft_branches_v1", branches);
-      jstore("ft_users_v1", users);
-      if(!keepSession){
-        // clear gate/session state
-        try{ localStorage.removeItem("ft_pin_ok_v1"); }catch{}
-      }
+    if(!keepSession){
+      localStorage.removeItem(SESSION_KEY);
+    }
 
-      return { people: people.length, branches: branches.length, users: users.length };
-    });
+    // Ensure gate won't block after restore
+    localStorage.setItem(KEY_UNLOCK, "1");
+    // ✅ After importing an existing tree, onboarding is already "done"
+    // Otherwise index.html would redirect back to gate.html.
+    localStorage.setItem(KEY_ONBOARD, "1");
+    localStorage.removeItem(KEY_DEMO);
+    localStorage.setItem(KEY_PINLABEL, "RESTORED");
+
+    return { users: users.length, branches: branches.length, people: people.length };
   }
 
   function goIndex(){
@@ -99,7 +86,7 @@
   document.addEventListener("DOMContentLoaded", ()=>{
     $("btn-back")?.addEventListener("click", (e)=>{ e.preventDefault(); goGate(); });
 
-    $("btn-restore")?.addEventListener("click", (e)=>{
+    $("btn-restore")?.addEventListener("click", async (e)=>{
       e.preventDefault();
       note("");
 
@@ -107,25 +94,23 @@
       const keep = !!$("keep-session")?.checked;
       if(!file){ note("Ընտրեք backup .json ֆայլը"); return; }
 
-      note("⏳ Վերականգնում ենք...");
-      importBackupFromFile(file, { keepSession: keep })
-        .then((r)=>{
-          note(`✅ Վերականգնվեց • people=${r.people}, branches=${r.branches}, users=${r.users}`);
-          setTimeout(()=>goIndex(), 250);
-        })
-        .catch((err)=>{
-          console.error(err);
-          let msg = "❌ Չստացվեց վերականգնել";
-          const code = String(err?.message || "");
-          if(code === "BAD_FORMAT") msg = "❌ Backup ֆայլի ձևաչափը սխալ է";
-          else if(code === "WRONG_APP") msg = "❌ Սա Տոհմածառի backup չէ";
-          else if(code === "VERSION_MISMATCH") msg = "❌ Backup-ի տարբերակը չի համապատասխանում";
-          note(msg);
-        })
-        .finally(()=>{
-          const inp = $("backup-file");
-          if(inp) inp.value = "";
-        });
+      try{
+        note("⏳ Վերականգնում ենք...");
+        const r = await importBackupFromFile(file, { keepSession: keep });
+        note(`✅ Վերականգնվեց • people=${r.people}, branches=${r.branches}, users=${r.users}`);
+        setTimeout(()=>goIndex(), 250);
+      }catch(err){
+        console.error(err);
+        let msg = "❌ Չստացվեց վերականգնել";
+        const code = String(err?.message || "");
+        if(code === "BAD_FORMAT") msg = "❌ Backup ֆայլի ձևաչափը սխալ է";
+        else if(code === "WRONG_APP") msg = "❌ Սա Տոհմածառի backup չէ";
+        else if(code === "VERSION_MISMATCH") msg = "❌ Backup-ի տարբերակը չի համապատասխանում";
+        note(msg);
+      }finally{
+        const inp = $("backup-file");
+        if(inp) inp.value = "";
+      }
     });
   });
 })();
