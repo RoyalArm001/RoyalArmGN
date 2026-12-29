@@ -189,22 +189,25 @@
     return { isDaughter: false, isRoot, first, label, canFold, closed, count, counterText, counterW, counterH, counterFs, gap, photo: "", leftInset: 0, rightPad: 0, nameW, fs, w, h };
   }
 
-  // Adaptive branch widths: thick organic boughs at trunk, gracefully slender toward outer canopy!
+  // Adaptive branch widths: monotonically tapering from mighty trunk boughs to slender twigs.
   function branchWidths(depth, fs, childContCount) {
     const minTextW = fs + 11;
     let w0, w1;
     if (depth === 1) {
-      w0 = Math.max(minTextW + 12, 42);
-      w1 = childContCount >= 3 ? Math.max(minTextW + 5, 32) : childContCount >= 1 ? Math.max(minTextW, 25) : Math.max(fs * 0.78, 12.5);
+      w0 = Math.max(minTextW + 14, 48);
+      w1 = childContCount >= 3 ? Math.max(minTextW + 8, 38) : childContCount >= 1 ? Math.max(minTextW + 4, 34) : Math.max(fs * 0.78, 12.5);
     } else if (depth === 2) {
-      w0 = Math.max(minTextW + 4, 30);
-      w1 = childContCount >= 3 ? Math.max(minTextW, 24) : childContCount >= 1 ? Math.max(fs + 6, 19) : Math.max(fs * 0.72, 10.5);
-    } else if (depth <= 4) {
-      w0 = Math.max(fs + 10, depth === 3 ? 22 : 19);
-      w1 = childContCount >= 1 ? Math.max(fs + 4, 14) : Math.max(fs * 0.68, 8.8);
+      w0 = Math.max(minTextW + 4, 33);
+      w1 = childContCount >= 3 ? Math.max(minTextW, 28) : childContCount >= 1 ? Math.max(fs + 8, 25) : Math.max(fs * 0.72, 10.5);
+    } else if (depth === 3) {
+      w0 = Math.max(fs + 10, 24);
+      w1 = childContCount >= 1 ? Math.max(fs + 5, 20) : Math.max(fs * 0.68, 8.8);
+    } else if (depth === 4) {
+      w0 = Math.max(fs + 6, 19);
+      w1 = childContCount >= 1 ? Math.max(fs + 2, 15.5) : 8.5;
     } else {
-      w0 = Math.max(fs + 8, 15.5);
-      w1 = childContCount >= 1 ? Math.max(fs + 2, 11.5) : 7.5;
+      w0 = Math.max(fs + 3, 14.5);
+      w1 = childContCount >= 1 ? Math.max(fs, 11.5) : 7.0;
     }
     return [w0, w1];
   }
@@ -792,15 +795,15 @@
           const fl = Math.hypot(ft[0], ft[1]) || 1;
           const rnx = -ft[1] / fl, rny = ft[0] / fl;
           const sideFrac = (idx - midIdx) / Math.max(1, midIdx);
-          const latOff = sideFrac * Math.min(parentW1 * 0.42, 12);
+          const latOff = sideFrac * Math.min(parentW1 * 0.28, 7);
           sx = fp[0] + rnx * latOff;
           sy = fp[1] + rny * latOff;
           localRStart = Math.hypot(sx, sy - trunkForkY);
         } else if (nKids === 2) {
-          const frac = idx === 0 ? -0.32 : 0.32;
+          const frac = idx === 0 ? -0.24 : 0.24;
           const rnx = -Math.sin(parentAng), rny = Math.cos(parentAng);
-          sx = pPos[0] + rnx * frac * Math.min(parentW1 * 0.6, 14);
-          sy = pPos[1] + rny * frac * Math.min(parentW1 * 0.6, 14);
+          sx = pPos[0] + rnx * frac * Math.min(parentW1 * 0.48, 10);
+          sy = pPos[1] + rny * frac * Math.min(parentW1 * 0.48, 10);
           localRStart = rParent;
         } else {
           sx = pPos[0];
@@ -828,7 +831,13 @@
 
         const center = centerlinePath(p0, c1, c2, p3);
         const m = metrics.get(kidId);
-        const [bw0, bw1] = branchW.get(kidId) || [22, 16];
+        const [rawW0, rawW1] = branchW.get(kidId) || [22, 16];
+        // Guarantee monotonic tapering so child limbs never balloon thicker than their parent tip.
+        const maxChildW0 = isPrimary
+          ? Math.max(rawW0, trunkTopHalfW * 0.92)
+          : Math.max(7.5, parentW1 * (nKids >= 2 ? 0.88 : 0.95));
+        const bw0 = Math.min(rawW0, maxChildW0);
+        const bw1 = Math.min(rawW1, bw0 * 0.92);
         const kids = (continuersOf.get(kidId) || []).map((k) => String(k.id));
 
         const totalL = center.sampled.length;
@@ -1322,7 +1331,7 @@
       const grad = Math.cos(theta) < 0 ? `${uid}-limb-l` : `${uid}-limb-r`;
       const pEl = svg("path", {
         class: "wood-branch" + (isDim ? " is-dimmed" : "") + bloomCls(kidId),
-        d: taperedCubicPath(curve.p0, curve.c1, curve.c2, curve.p3, w0, w1, 22, 0.24, !hasMore),
+        d: taperedCubicPath(curve.p0, curve.c1, curve.c2, curve.p3, w0, w1, 22, info.isPrimary ? 0.16 : 0.06, !hasMore),
         fill: `url(#${grad})`,
       });
       branchEls.push({ el: pEl, w: w0 });

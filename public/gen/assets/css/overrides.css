@@ -261,9 +261,9 @@ body.modal-open #node-bubble{
   max-width:min(560px, calc(100vw - 24px));
 }
 
-/* links +20% thickness */
-.link{ stroke-width: 4.6 !important; }
-.link:hover, .link.active{ stroke-width: 6.3 !important; }
+/* links +20% thickness (legacy tree only; keep radial/fan & scheme depth tapering intact) */
+.link:not(.r-link):not(.s-link){ stroke-width: 4.6 !important; }
+.link:not(.r-link):not(.s-link):hover, .link:not(.r-link):not(.s-link).active{ stroke-width: 6.3 !important; }
 
 
 /* === Settings: small square color pickers === */

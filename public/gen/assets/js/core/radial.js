@@ -15,11 +15,14 @@
   const tr = (k, ...a) => (window.FTI18N?.t ? window.FTI18N.t(k, ...a) : k);
   const measureCtx = document.createElement("canvas").getContext("2d");
 
-  function founderBox(first, count) {
+  function founderBox(first, count, compact = false) {
     const label = first + (count ? " · " + count : "");
-    measureCtx.font = "700 16px system-ui, sans-serif";
+    measureCtx.font = (compact ? "700 14.5px" : "700 16px") + " system-ui, sans-serif";
     const textWidth = Math.ceil(measureCtx.measureText(label).width);
-    return { label, textWidth, width: Math.max(122, Math.min(210, textWidth + 44)) };
+    const pad = compact ? 34 : 44;
+    const minW = compact ? 98 : 122;
+    const maxW = compact ? 168 : 210;
+    return { label, textWidth, width: Math.max(minW, Math.min(maxW, textWidth + pad)) };
   }
 
   function splitName2(name) {
@@ -87,6 +90,8 @@
     if (!p) return null;
     const isPatriarch = id === chosenPatriarchId;
     const deceased = K.isDeceased(p);
+    const isFemale = K.normSex(p) === "F";
+    const isFanNode = Boolean(opts.isFan);
     const color = isGoldenHeir ? "#f5c96a" : colorOf(id);
     const dCount = descCount.get(id) || 0;
     const fullName = K.getFullName(p);
@@ -101,6 +106,7 @@
         (isPatriarch ? " is-patriarch" : "") +
         (depth === 1 ? " is-founder-son" : "") +
         (depth === 2 ? " is-subfounder" : "") +
+        (isFemale ? " is-female" : "") +
         (isGoldenHeir ? " is-golden-heir" : "") +
         (deceased ? " deceased" : "") +
         (isHighlighted ? " is-highlighted" : "") +
@@ -108,6 +114,7 @@
     );
     g.setAttribute("data-person-id", id);
     g.setAttribute("data-depth", String(depth));
+    if (isFanNode) g.setAttribute("data-angle", angleRad.toFixed(4));
     g.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`);
     g.style.setProperty("--branch", color);
     g.setAttribute("tabindex", "0");
@@ -126,9 +133,16 @@
       disk.setAttribute("r", "64");
       g.append(halo2, halo1, disk);
 
-      addText(g, "r-patriarch-name", -6, fitName(fullName, "given-name", 112));
-      if (dates) addText(g, "r-patriarch-dates", 16, dates);
-      if (deceased) addRipBadge(g, 0, -35, "rip-badge");
+      const [pFirst, pLast] = splitName2(fullName);
+      if (pLast) {
+        addText(g, "r-patriarch-name", -13, fitName(pFirst, "given-name", 108));
+        addText(g, "r-patriarch-surname", 5, fitName(pLast, "family-name", 108));
+        if (dates) addText(g, "r-patriarch-dates", 22, dates);
+      } else {
+        addText(g, "r-patriarch-name", -6, fitName(fullName, "given-name", 108));
+        if (dates) addText(g, "r-patriarch-dates", 16, dates);
+      }
+      if (deceased) addRipBadge(g, 0, -37, "rip-badge");
       const pill = el("g");
       pill.setAttribute("class", "patriarch-badge");
       pill.setAttribute("transform", "translate(0,44)");
@@ -142,8 +156,8 @@
       addText(pill, "head-label", 0.5, tr("patriarch"));
       g.appendChild(pill);
     } else if (depth === 1) {
-      const { label, textWidth, width: pillW } = founderBox(first, dCount);
-      const pillH = p.birthYear ? 48 : 38;
+      const { label, textWidth, width: pillW } = founderBox(first, dCount, isFanNode);
+      const pillH = isFanNode ? (p.birthYear ? 42 : 34) : (p.birthYear ? 48 : 38);
       const rect = el("rect");
       rect.setAttribute("class", "r-founder-pill");
       rect.setAttribute("x", String(-pillW / 2));
@@ -155,25 +169,87 @@
 
       const dot = el("circle");
       dot.setAttribute("class", "r-founder-dot");
-      dot.setAttribute("cx", String(-pillW / 2 + 16));
+      dot.setAttribute("cx", String(-pillW / 2 + (isFanNode ? 13 : 16)));
       dot.setAttribute("cy", "0");
-      dot.setAttribute("r", "6");
+      dot.setAttribute("r", isFanNode ? "5" : "6");
       dot.setAttribute("fill", color);
       g.appendChild(dot);
 
-      const textX = 10;
-      const nameY = p.birthYear ? -7 : 0;
+      const textX = isFanNode ? 7 : 10;
+      const nameY = p.birthYear ? (isFanNode ? -6.5 : -7) : 0;
+      const maxTextW = pillW - (isFanNode ? 34 : 44);
       const text = addText(g, "r-founder-label", nameY, label, textX);
-      if (textWidth > pillW - 44) {
-        text.setAttribute("textLength", pillW - 44);
+      if (isFanNode) text.style.fontSize = "14.5px";
+      if (textWidth > maxTextW) {
+        text.setAttribute("textLength", String(maxTextW));
         text.setAttribute("lengthAdjust", "spacingAndGlyphs");
       }
       if (p.birthYear) {
-        addText(g, "r-founder-year", 11, (deceased ? "† " : "") + String(p.birthYear), textX);
+        addText(g, "r-founder-year", isFanNode ? 9.5 : 11, (deceased ? "† " : "") + String(p.birthYear), textX);
       }
       if (deceased) {
-        addRipBadge(g, pillW / 2 - 22, -pillH / 2, "rip-badge");
+        addRipBadge(g, pillW / 2 - 20, -pillH / 2, "rip-badge");
       }
+    } else if (isFanNode && opts.radialLabel) {
+      const r = Number.isFinite(opts.dotR) ? opts.dotR : (depth === 2 ? 8 : dCount > 0 ? 5.6 : 4.2);
+      const fs = Number.isFinite(opts.fontSize) ? opts.fontSize : (depth === 2 ? 13 : 11);
+      const compactDead = deceased && Boolean(opts.compactDead);
+      const hit = el("circle");
+      hit.setAttribute("class", "r-hit");
+      hit.setAttribute("r", String(Math.max(11, r + 6)));
+      if (isGoldenHeir) {
+        const goldRing = el("circle");
+        goldRing.setAttribute("class", "r-gold-ring");
+        goldRing.setAttribute("r", String(r + (deceased ? 4.4 : 3.2)));
+        g.appendChild(goldRing);
+      }
+      if (deceased) {
+        const memRing = el("circle");
+        memRing.setAttribute("class", "r-rip-ring");
+        memRing.setAttribute("r", String(r + 2.4));
+        g.appendChild(memRing);
+      }
+      const ring = el("circle");
+      ring.setAttribute("class", "r-dot");
+      ring.setAttribute("r", String(r));
+      g.append(hit, ring);
+
+      const deg = (angleRad * 180) / Math.PI;
+      const flip = Math.cos(angleRad) < -0.001;
+      const rotDeg = flip ? deg + 180 : deg;
+      const anchor = flip ? "end" : "start";
+      const useRipPill = deceased && !compactDead;
+      const ripOffset = useRipPill ? 35 : 0;
+      const gap = Math.max(4.5, r + 4.5);
+      const offset = flip ? -(gap + ripOffset) : gap + ripOffset;
+      const rawDisplay = (compactDead ? "† " : "") + (first || fullName) + (depth === 2 && dCount > 0 ? ` (${dCount})` : "");
+      const maxLabelW = Number.isFinite(opts.maxLabelW) ? opts.maxLabelW : 118;
+      let display = rawDisplay;
+      if (measureCtx && maxLabelW > 20) {
+        measureCtx.font = (depth === 2 ? "700 " : dCount > 0 ? "650 " : "500 ") + `${fs}px system-ui, "Segoe UI", sans-serif`;
+        if (measureCtx.measureText(display).width > maxLabelW) {
+          let short = display;
+          while (short.length > 1 && measureCtx.measureText(short + "…").width > maxLabelW) short = short.slice(0, -1);
+          display = short + "…";
+        }
+      }
+
+      const txtG = el("g");
+      txtG.setAttribute("class", "r-label-rot");
+      txtG.setAttribute("transform", `rotate(${rotDeg.toFixed(2)})`);
+      if (useRipPill) {
+        const bx = flip ? -(gap + 16.5) : (gap + 16.5);
+        addRipBadge(txtG, bx, 0, "r-rip-badge");
+      }
+      const txt = el("text");
+      txt.setAttribute("class", (depth === 2 ? "r-label-mid" : dCount > 0 ? "r-label-parent" : "r-label") + " is-radial-text");
+      txt.style.fontSize = `${fs.toFixed(1)}px`;
+      txt.setAttribute("x", offset.toFixed(1));
+      txt.setAttribute("dominant-baseline", "central");
+      txt.setAttribute("text-anchor", anchor);
+      txt.textContent = display;
+      txtG.appendChild(txt);
+      g.appendChild(txtG);
     } else {
       const r = depth === 2 ? 11 : dCount > 0 ? 7.5 : 5.6;
       const hit = el("circle");
@@ -264,7 +340,7 @@
       for (const k of allKids) {
         const kidId = String(k.id);
         const kidSubKids = treeChildren.get(kidId) || [];
-        const isLeafDaughterInGen1to5 = d + 1 <= 4 && K.normSex(k) === "F" && kidSubKids.length === 0;
+        const isLeafDaughterInGen1to5 = !isFan && d + 1 <= 4 && K.normSex(k) === "F" && kidSubKids.length === 0;
         if (isLeafDaughterInGen1to5) {
           tDaughters.push(k);
           descCount.set(kidId, 0);
@@ -288,22 +364,26 @@
         w += res.w;
       }
       descCount.set(id, totalDesc);
-      const finalW = Math.max(w, d === 1 ? 6 : 1);
+      const finalW = Math.max(w, d === 1 ? (isFan ? minRootWeight : 6) : 1);
       leafWeight.set(id, finalW);
       return { desc: totalDesc, w: finalW };
     }
     dfsCount(layoutRootId, 0);
 
-    const startTotal = isFan ? -Math.PI * 0.965 : -Math.PI / 2;
-    const spanTotal = isFan ? Math.PI * 0.93 : Math.PI * 2;
-    const majorGap = isFan ? 0.022 : 0.032;
-
+    const startTotal = isFan ? -Math.PI * 0.985 : -Math.PI / 2;
+    const spanTotal = isFan ? Math.PI * 0.97 : Math.PI * 2;
     const rootKids = renderChildren.get(layoutRootId) || [];
+    const majorGap = isFan
+      ? (rootKids.length <= 1 ? 0 : Math.min(0.014, 0.09 / rootKids.length))
+      : 0.032;
+
     const branchAngles = new Map();
+    const sectorOf = new Map();
     const totalWeight = rootKids.reduce((s, c) => s + (leafWeight.get(String(c.id)) || 1), 0) || 1;
     const usableSpan = spanTotal - majorGap * (isFan ? Math.max(0, rootKids.length - 1) : rootKids.length);
 
     function assignAngles(id, aStart, aEnd) {
+      sectorOf.set(id, [aStart, aEnd]);
       const mid = (aStart + aEnd) / 2;
       branchAngles.set(id, mid);
       const kids = renderChildren.get(id) || [];
@@ -320,6 +400,7 @@
     }
 
     branchAngles.set(layoutRootId, isFan ? -Math.PI / 2 : 0);
+    sectorOf.set(layoutRootId, [startTotal, startTotal + spanTotal]);
     let cursor = startTotal + (isFan ? 0 : majorGap / 2);
     for (const son of rootKids) {
       const sid = String(son.id);
@@ -329,23 +410,58 @@
     }
 
     const R = [0];
-    const minChordByDepth = (d) => {
-      if (d === 1) return isFan ? 168 : 196;
-      if (d === 2) return 108;
-      if (d === 3) return 68;
-      return 52;
-    };
-    const minStepByDepth = (d) => {
-      if (d === 1) return Math.max(isFan ? 360 : 320, rootKids.length * (isFan ? 82 : 48));
-      if (d === 2) return 300;
-      if (d === 3) return 280;
-      return 260;
-    };
-    for (let d = 1; d <= maxDepth; d++) {
-      const list = nodesByDepth.get(d) || [];
-      const neededByCount = (list.length * minChordByDepth(d)) / (spanTotal * 0.86);
-      const r = Math.max(R[d - 1] + minStepByDepth(d), neededByCount);
-      R.push(r);
+    if (isFan) {
+      if (maxDepth >= 1) {
+        const r1Init = Math.max(330, Math.min(580, rootKids.length * 52 + 75));
+        R.push(r1Init);
+      }
+      if (maxDepth >= 2) {
+        const slotArc =
+          totalWeight <= 24 ? 32 :
+          totalWeight <= 60 ? 25 :
+          totalWeight <= 140 ? 19.5 :
+          totalWeight <= 260 ? 16 : 13.8;
+        const minStep = (d) => (d === 2 ? 198 : d === 3 ? 175 : 165);
+        let sumMin = 0;
+        for (let d = 2; d <= maxDepth; d++) sumMin += minStep(d);
+        const neededOuter = (totalWeight * slotArc) / Math.max(0.5, usableSpan);
+        const targetOuter = Math.max(R[1] + sumMin, neededOuter);
+        const extra = Math.max(0, targetOuter - (R[1] + sumMin));
+        const weights = [];
+        let wSum = 0;
+        for (let d = 2; d <= maxDepth; d++) {
+          const w = d === 2 ? 1.15 : 1 + (d - 2) * 0.08;
+          weights.push(w);
+          wSum += w;
+        }
+        for (let d = 2; d <= maxDepth; d++) {
+          const list = nodesByDepth.get(d) || [];
+          const minArcAtD = d === 2 ? 22 : d === 3 ? 16.5 : 13.8;
+          const neededAtD = (list.length * minArcAtD) / Math.max(0.5, usableSpan * 0.94);
+          const share = wSum > 0 ? extra * (weights[d - 2] / wSum) : 0;
+          const r = Math.max(R[d - 1] + minStep(d) + share, neededAtD);
+          R.push(r);
+        }
+      }
+    } else {
+      const minChordByDepth = (d) => {
+        if (d === 1) return 196;
+        if (d === 2) return 108;
+        if (d === 3) return 68;
+        return 52;
+      };
+      const minStepByDepth = (d) => {
+        if (d === 1) return Math.max(320, rootKids.length * 48);
+        if (d === 2) return 300;
+        if (d === 3) return 280;
+        return 260;
+      };
+      for (let d = 1; d <= maxDepth; d++) {
+        const list = nodesByDepth.get(d) || [];
+        const neededByCount = (list.length * minChordByDepth(d)) / (spanTotal * 0.86);
+        const r = Math.max(R[d - 1] + minStepByDepth(d), neededByCount);
+        R.push(r);
+      }
     }
 
     const ring1PillAngles = new Map();
@@ -354,8 +470,9 @@
         const sid = String(son.id);
         const [first] = splitName2(K.getFullName(son));
         const dCount = descCount.get(sid) || 0;
-        const w = Math.max(122, Math.min(182, (first.length + (dCount ? 5 : 1)) * 10 + 28)) + 26;
-        const h = (son.birthYear ? 48 : 38) + (K.isDeceased(son) ? 28 : 20);
+        const { width: boxW } = founderBox(first, dCount, isFan);
+        const w = boxW + (isFan ? 18 : 26);
+        const h = (isFan ? (son.birthYear ? 42 : 34) : (son.birthYear ? 48 : 38)) + (K.isDeceased(son) ? 28 : 18);
         return { id: sid, ang: branchAngles.get(sid) ?? startTotal, w, h };
       });
       const fanMin = startTotal + 0.04;
@@ -423,54 +540,52 @@
         }
         return false;
       };
-      for (let grow = 0; grow < 8; grow++) {
+      const maxGrow = isFan ? 12 : 8;
+      const growStep = isFan ? 42 : 75;
+      for (let grow = 0; grow < maxGrow; grow++) {
         if (relaxRing1(R[1])) break;
-        R[1] += 75;
-        for (let d = 2; d <= maxDepth; d++) R[d] += 75;
+        R[1] += growStep;
+        for (let d = 2; d <= maxDepth; d++) R[d] += growStep;
       }
       for (const it of items) ring1PillAngles.set(it.id, it.ang);
     }
 
-    for (let d = 2; d <= maxDepth; d++) {
-      const ids = [...(nodesByDepth.get(d) || [])].sort((a, b) => (branchAngles.get(a) ?? 0) - (branchAngles.get(b) ?? 0));
-      if (ids.length < 2) continue;
-      const minChord = d === 2 ? 56 : d === 3 ? 40 : 34;
-      let minArc = minChord / Math.max(120, R[d]);
-      const maxArc = (spanTotal - 0.06) / ids.length;
-      if (minArc > maxArc) {
-        const neededR = (ids.length * minChord) / Math.max(0.5, spanTotal - 0.08);
-        const delta = neededR - R[d];
-        for (let k = d; k <= maxDepth; k++) R[k] += delta;
-        minArc = minChord / Math.max(120, R[d]);
-      }
-      const arr = ids.map((id) => ({ id, ang: branchAngles.get(id) ?? startTotal }));
-      const lo = startTotal + 0.02;
-      const hi = startTotal + spanTotal - 0.02;
-      for (let pass = 0; pass < 48; pass++) {
-        let moved = false;
-        const n = arr.length;
-        const pairs = isFan ? n - 1 : n;
-        for (let i = 0; i < pairs; i++) {
-          const j = (i + 1) % n;
-          if (i === j) break;
-          let diff = arr[j].ang - arr[i].ang;
-          if (j === 0) diff += Math.PI * 2;
-          if (diff < minArc) {
-            const push = (minArc - diff) * 0.52;
-            arr[i].ang -= push;
-            arr[j].ang += push;
-            moved = true;
-          }
+    if (!isFan) {
+      for (let d = 2; d <= maxDepth; d++) {
+        const ids = [...(nodesByDepth.get(d) || [])].sort((a, b) => (branchAngles.get(a) ?? 0) - (branchAngles.get(b) ?? 0));
+        if (ids.length < 2) continue;
+        const minChord = d === 2 ? 56 : d === 3 ? 40 : 34;
+        let minArc = minChord / Math.max(120, R[d]);
+        const maxArc = (spanTotal - 0.06) / ids.length;
+        if (minArc > maxArc) {
+          const neededR = (ids.length * minChord) / Math.max(0.5, spanTotal - 0.08);
+          const delta = neededR - R[d];
+          for (let k = d; k <= maxDepth; k++) R[k] += delta;
+          minArc = minChord / Math.max(120, R[d]);
         }
-        if (isFan) {
-          for (const it of arr) {
-            if (it.ang < lo) it.ang = lo;
-            if (it.ang > hi) it.ang = hi;
+        const arr = ids.map((id) => ({ id, ang: branchAngles.get(id) ?? startTotal }));
+        const lo = startTotal + 0.02;
+        const hi = startTotal + spanTotal - 0.02;
+        for (let pass = 0; pass < 48; pass++) {
+          let moved = false;
+          const n = arr.length;
+          const pairs = n;
+          for (let i = 0; i < pairs; i++) {
+            const j = (i + 1) % n;
+            if (i === j) break;
+            let diff = arr[j].ang - arr[i].ang;
+            if (j === 0) diff += Math.PI * 2;
+            if (diff < minArc) {
+              const push = (minArc - diff) * 0.52;
+              arr[i].ang -= push;
+              arr[j].ang += push;
+              moved = true;
+            }
           }
+          if (!moved) break;
         }
-        if (!moved) break;
+        for (const it of arr) branchAngles.set(it.id, it.ang);
       }
-      for (const it of arr) branchAngles.set(it.id, it.ang);
     }
 
     const measureRadialWidth = (text, cls) => {
@@ -526,84 +641,120 @@
       placedBoxes.push({ x1: -95, y1: -R[d] - 32, x2: 95, y2: -R[d] + 4 });
     }
 
-    const drCandidates = [0, -24, 24, -48, 48, -72, 72, -96, 96];
     const bandMin = new Map([[0, 0], [1, R[1] || 0]]);
     const bandMax = new Map([[0, 0], [1, R[1] || 0]]);
 
-    for (let d = 2; d <= maxDepth; d++) {
-      const ids = [...(nodesByDepth.get(d) || [])];
-      ids.sort((a, b) => {
-        const da = (descCount.get(a) || 0) > 0 ? 0 : 1;
-        const db = (descCount.get(b) || 0) > 0 ? 0 : 1;
-        if (da !== db) return da - db;
-        return (branchAngles.get(a) ?? 0) - (branchAngles.get(b) ?? 0);
-      });
-      const baseR = R[d] || 0;
-      const minAllowR = d === 2 ? Math.max((bandMax.get(1) || 0) + 120, baseR - 98) : Math.max((bandMax.get(d - 1) || 0) + 68, baseR - 102);
-      let dMin = Infinity, dMax = -Infinity;
+    const fanOuterRimPad = isFan ? 124 : 95;
+    if (isFan) {
+      for (let d = 2; d <= maxDepth; d++) {
+        const ids = nodesByDepth.get(d) || [];
+        const baseR = R[d] || 0;
+        const slotArcAtD = (baseR * usableSpan) / Math.max(1, totalWeight);
+        const fontSize = d === 2
+          ? Math.max(12.0, Math.min(15.0, slotArcAtD * 0.85))
+          : d === 3
+            ? Math.max(10.6, Math.min(13.5, slotArcAtD * 0.80))
+            : Math.max(9.4, Math.min(12.2, slotArcAtD * 0.78));
+        const dotR = d === 2
+          ? Math.min(8.5, Math.max(5.8, slotArcAtD * 0.30))
+          : Math.min(6.0, Math.max(3.2, slotArcAtD * 0.25));
+        const nextR = d < maxDepth ? R[d + 1] : baseR + fanOuterRimPad;
+        const maxLabelW = Math.max(54, (nextR - baseR) - (d < maxDepth ? 34 : 18));
+        const compactDead = d >= 3 || slotArcAtD < 46;
+        for (const id of ids) {
+          const a = branchAngles.get(id) ?? 0;
+          const isParent = (descCount.get(id) || 0) > 0;
+          pos.set(id, { x: baseR * Math.cos(a), y: baseR * Math.sin(a), r: baseR, angle: a, depth: d });
+          angleOf.set(id, a);
+          labelSpec.set(id, {
+            isFan: true,
+            radialLabel: true,
+            fontSize,
+            dotR: isParent && d >= 3 ? Math.min(dotR + 1.0, 6.4) : dotR,
+            maxLabelW,
+            compactDead,
+          });
+        }
+        bandMin.set(d, baseR);
+        bandMax.set(d, baseR);
+      }
+    } else {
+      const drCandidates = [0, -24, 24, -48, 48, -72, 72, -96, 96];
+      for (let d = 2; d <= maxDepth; d++) {
+        const ids = [...(nodesByDepth.get(d) || [])];
+        ids.sort((a, b) => {
+          const da = (descCount.get(a) || 0) > 0 ? 0 : 1;
+          const db = (descCount.get(b) || 0) > 0 ? 0 : 1;
+          if (da !== db) return da - db;
+          return (branchAngles.get(a) ?? 0) - (branchAngles.get(b) ?? 0);
+        });
+        const baseR = R[d] || 0;
+        const minAllowR = d === 2 ? Math.max((bandMax.get(1) || 0) + 120, baseR - 98) : Math.max((bandMax.get(d - 1) || 0) + 68, baseR - 102);
+        let dMin = Infinity, dMax = -Infinity;
 
-      for (const id of ids) {
-        const p = graph.byId.get(id);
-        const a = branchAngles.get(id) ?? 0;
-        const dCount = descCount.get(id) || 0;
-        const dead = K.isDeceased(p);
-        const dotR = d === 2 ? 11 : dCount > 0 ? 7.5 : 5.6;
-        const [first] = splitName2(K.getFullName(p));
-        const display = (first || K.getFullName(p)) + (d === 2 && dCount > 0 ? ` (${dCount})` : "");
-        const cls = d === 2 ? "r-label-mid" : dCount > 0 ? "r-label-parent" : "r-label";
-        const tw = measureRadialWidth(display, cls);
-        const ripW = dead ? 36 : 0;
-        const naturalDir = Math.cos(a) < -0.02 ? -1 : 1;
-        const tdList = tuckedDaughters.get(id) || [];
-        const labelY = tdList.length ? -3 : 0;
-        const maxDTw = tdList.reduce((mx, dg) => {
-          const [df] = splitName2(K.getFullName(dg));
-          const lbl = (K.isDeceased(dg) ? "† " : "") + (df || K.getFullName(dg));
-          return Math.max(mx, measureRadialWidth(lbl, "r-label") + 16);
-        }, 0);
-        const extRightOrLeft = Math.max(dotR + 7 + ripW + tw + 4, maxDTw);
-        const topPad = Math.max(dotR + 4, 10 - labelY);
-        const botPad = tdList.length ? 15 + (tdList.length - 1) * 14 + 10 : Math.max(dotR + 4, 10 + labelY);
+        for (const id of ids) {
+          const p = graph.byId.get(id);
+          const a = branchAngles.get(id) ?? 0;
+          const dCount = descCount.get(id) || 0;
+          const dead = K.isDeceased(p);
+          const dotR = d === 2 ? 11 : dCount > 0 ? 7.5 : 5.6;
+          const [first] = splitName2(K.getFullName(p));
+          const display = (first || K.getFullName(p)) + (d === 2 && dCount > 0 ? ` (${dCount})` : "");
+          const cls = d === 2 ? "r-label-mid" : dCount > 0 ? "r-label-parent" : "r-label";
+          const tw = measureRadialWidth(display, cls);
+          const ripW = dead ? 36 : 0;
+          const naturalDir = Math.cos(a) < -0.02 ? -1 : 1;
+          const tdList = tuckedDaughters.get(id) || [];
+          const labelY = tdList.length ? -3 : 0;
+          const maxDTw = tdList.reduce((mx, dg) => {
+            const [df] = splitName2(K.getFullName(dg));
+            const lbl = (K.isDeceased(dg) ? "† " : "") + (df || K.getFullName(dg));
+            return Math.max(mx, measureRadialWidth(lbl, "r-label") + 16);
+          }, 0);
+          const extRightOrLeft = Math.max(dotR + 7 + ripW + tw + 4, maxDTw);
+          const topPad = Math.max(dotR + 4, 10 - labelY);
+          const botPad = tdList.length ? 15 + (tdList.length - 1) * 14 + 10 : Math.max(dotR + 4, 10 + labelY);
 
-        let best = null;
-        let bestOverlap = Infinity;
-        const dirTries = Math.abs(Math.cos(a)) < 0.35 ? [naturalDir, -naturalDir] : [naturalDir];
+          let best = null;
+          let bestOverlap = Infinity;
+          const dirTries = Math.abs(Math.cos(a)) < 0.35 ? [naturalDir, -naturalDir] : [naturalDir];
 
-        outerTry:
-        for (const tryDir of dirTries) {
-          for (const dr of drCandidates) {
-            const rr = Math.max(minAllowR, baseR + dr);
-            const cx = rr * Math.cos(a);
-            const cy = rr * Math.sin(a);
-            const box = tryDir > 0
-              ? { x1: cx - dotR - 4, y1: cy - topPad, x2: cx + extRightOrLeft, y2: cy + botPad }
-              : { x1: cx - extRightOrLeft, y1: cy - topPad, x2: cx + dotR + 4, y2: cy + botPad };
-            let overlap = 0;
-            for (const pb of placedBoxes) {
-              if (boxesHit(box, pb)) overlap += calcOverlapArea(box, pb);
-              if (overlap >= bestOverlap) break;
-            }
-            if (overlap === 0) {
-              best = { rr, cx, cy, dir: tryDir, box };
-              bestOverlap = 0;
-              break outerTry;
-            }
-            if (overlap < bestOverlap) {
-              bestOverlap = overlap;
-              best = { rr, cx, cy, dir: tryDir, box };
+          outerTry:
+          for (const tryDir of dirTries) {
+            for (const dr of drCandidates) {
+              const rr = Math.max(minAllowR, baseR + dr);
+              const cx = rr * Math.cos(a);
+              const cy = rr * Math.sin(a);
+              const box = tryDir > 0
+                ? { x1: cx - dotR - 4, y1: cy - topPad, x2: cx + extRightOrLeft, y2: cy + botPad }
+                : { x1: cx - extRightOrLeft, y1: cy - topPad, x2: cx + dotR + 4, y2: cy + botPad };
+              let overlap = 0;
+              for (const pb of placedBoxes) {
+                if (boxesHit(box, pb)) overlap += calcOverlapArea(box, pb);
+                if (overlap >= bestOverlap) break;
+              }
+              if (overlap === 0) {
+                best = { rr, cx, cy, dir: tryDir, box };
+                bestOverlap = 0;
+                break outerTry;
+              }
+              if (overlap < bestOverlap) {
+                bestOverlap = overlap;
+                best = { rr, cx, cy, dir: tryDir, box };
+              }
             }
           }
+          const chosen = best || { rr: baseR, cx: baseR * Math.cos(a), cy: baseR * Math.sin(a), dir: naturalDir, box: null };
+          pos.set(id, { x: chosen.cx, y: chosen.cy, r: chosen.rr, angle: a, depth: d });
+          angleOf.set(id, a);
+          labelSpec.set(id, { dir: chosen.dir, labelY });
+          if (chosen.box) placedBoxes.push(chosen.box);
+          if (chosen.rr < dMin) dMin = chosen.rr;
+          if (chosen.rr > dMax) dMax = chosen.rr;
         }
-        const chosen = best || { rr: baseR, cx: baseR * Math.cos(a), cy: baseR * Math.sin(a), dir: naturalDir, box: null };
-        pos.set(id, { x: chosen.cx, y: chosen.cy, r: chosen.rr, angle: a, depth: d });
-        angleOf.set(id, a);
-        labelSpec.set(id, { dir: chosen.dir, labelY });
-        if (chosen.box) placedBoxes.push(chosen.box);
-        if (chosen.rr < dMin) dMin = chosen.rr;
-        if (chosen.rr > dMax) dMax = chosen.rr;
+        bandMin.set(d, Number.isFinite(dMin) ? dMin : baseR);
+        bandMax.set(d, Number.isFinite(dMax) ? dMax : baseR);
       }
-      bandMin.set(d, Number.isFinite(dMin) ? dMin : baseR);
-      bandMax.set(d, Number.isFinite(dMax) ? dMax : baseR);
     }
 
     const cx = 0, cy = 0;
@@ -627,16 +778,36 @@
     const gNodes = el("g"); gNodes.setAttribute("class", "nodes");
     group.append(gZones, gRings, gLabels, gLinks, gNodes);
 
-    const zoneBands = [[0, R[1] || 320, 1]];
-    let prevOut = R[1] || 320;
-    for (let d = 2; d <= maxDepth; d++) {
-      const rOut = d < maxDepth
-        ? Math.round(((bandMax.get(d) ?? R[d]) + (bandMin.get(d + 1) ?? R[d + 1])) / 2)
-        : Math.round((bandMax.get(d) ?? R[d]) + 95);
-      zoneBands.push([prevOut, rOut, Math.min(d, 7)]);
+    const wedgePath = (rIn, rOut, a1, a2) => {
+      const ox1 = rOut * Math.cos(a1), oy1 = rOut * Math.sin(a1);
+      const ox2 = rOut * Math.cos(a2), oy2 = rOut * Math.sin(a2);
+      const large = a2 - a1 > Math.PI ? 1 : 0;
+      if (rIn > 0) {
+        const ix1 = rIn * Math.cos(a1), iy1 = rIn * Math.sin(a1);
+        const ix2 = rIn * Math.cos(a2), iy2 = rIn * Math.sin(a2);
+        return `M ${ox1.toFixed(1)} ${oy1.toFixed(1)} A ${rOut.toFixed(1)} ${rOut.toFixed(1)} 0 ${large} 1 ${ox2.toFixed(1)} ${oy2.toFixed(1)} L ${ix2.toFixed(1)} ${iy2.toFixed(1)} A ${rIn.toFixed(1)} ${rIn.toFixed(1)} 0 ${large} 0 ${ix1.toFixed(1)} ${iy1.toFixed(1)} Z`;
+      }
+      return `M 0 0 L ${ox1.toFixed(1)} ${oy1.toFixed(1)} A ${rOut.toFixed(1)} ${rOut.toFixed(1)} 0 ${large} 1 ${ox2.toFixed(1)} ${oy2.toFixed(1)} Z`;
+    };
+
+    const fanOuterR = isFan ? Math.round((R[maxDepth] || 320) + fanOuterRimPad) : 0;
+    const zoneBands = isFan
+      ? [[0, Math.max(108, (R[1] || 320) - 42), 1]]
+      : [[0, R[1] || 320, 1]];
+    let prevOut = zoneBands[0][1];
+    for (let d = 1; d <= maxDepth; d++) {
+      if (!isFan && d === 1) continue;
+      const rOut = isFan
+        ? (d < maxDepth ? Math.round(R[d + 1]) : fanOuterR)
+        : (d < maxDepth
+          ? Math.round(((bandMax.get(d) ?? R[d]) + (bandMin.get(d + 1) ?? R[d + 1])) / 2)
+          : Math.round((bandMax.get(d) ?? R[d]) + 95));
+      zoneBands.push([prevOut, rOut, Math.min(d + (isFan ? 1 : 0), 7)]);
       prevOut = rOut;
     }
 
+    const fanArchA1 = -Math.PI * 0.99;
+    const fanArchA2 = -Math.PI * 0.01;
     for (let i = zoneBands.length - 1; i >= 0; i--) {
       const [rIn, rOut, zoneIdx] = zoneBands[i];
       if (!isFan) {
@@ -650,21 +821,74 @@
         band.setAttribute("d", outerPath + innerPath);
         gZones.appendChild(band);
       } else {
-        const a1 = -Math.PI * 0.985, a2 = -Math.PI * 0.015;
-        const ox1 = rOut * Math.cos(a1), oy1 = rOut * Math.sin(a1);
-        const ox2 = rOut * Math.cos(a2), oy2 = rOut * Math.sin(a2);
         const band = el("path");
         band.setAttribute("class", `gen-zone gen-zone-${zoneIdx}`);
-        if (rIn > 0) {
-          const ix1 = rIn * Math.cos(a1), iy1 = rIn * Math.sin(a1);
-          const ix2 = rIn * Math.cos(a2), iy2 = rIn * Math.sin(a2);
-          band.setAttribute("d", `M ${ox1.toFixed(1)} ${oy1.toFixed(1)} A ${rOut} ${rOut} 0 0 1 ${ox2.toFixed(1)} ${oy2.toFixed(1)} L ${ix2.toFixed(1)} ${iy2.toFixed(1)} A ${rIn} ${rIn} 0 0 0 ${ix1.toFixed(1)} ${iy1.toFixed(1)} Z`);
-        } else {
-          band.setAttribute("d", `M 0 0 L ${ox1.toFixed(1)} ${oy1.toFixed(1)} A ${rOut} ${rOut} 0 0 1 ${ox2.toFixed(1)} ${oy2.toFixed(1)} Z`);
-        }
+        band.setAttribute("d", wedgePath(rIn, rOut, fanArchA1, fanArchA2));
         gZones.appendChild(band);
       }
     }
+
+    // Stained-glass branch sector wedges (so every lineage reads as a cohesive royal fan petal)
+    if (isFan && maxDepth >= 1) {
+      const wedgeGroup = el("g");
+      wedgeGroup.setAttribute("class", "fan-wedges");
+      for (let d = 1; d <= maxDepth; d++) {
+        const rIn = d === 1 ? Math.max(110, R[1] - 42) : R[d];
+        const rOut = d < maxDepth ? R[d + 1] : fanOuterR;
+        const opacityCls = `fan-wedge-d${Math.min(d, 5)}`;
+        for (const id of (nodesByDepth.get(d) || [])) {
+          const sec = sectorOf.get(id);
+          if (!sec || sec[1] - sec[0] < 0.0008) continue;
+          const p = graph.byId.get(id);
+          const isFem = K.normSex(p) === "F";
+          const hi = belongsToHighlight(id);
+          const col = isFem ? "#f472b6" : colorOf(id);
+          const wPath = el("path");
+          wPath.setAttribute(
+            "class",
+            `fan-wedge ${opacityCls}` + (isFem ? " is-female" : "") + (dimActive && !hi ? " is-dimmed" : ""),
+          );
+          wPath.style.setProperty("--wedge-color", col);
+          wPath.setAttribute("d", wedgePath(rIn, rOut, sec[0], sec[1]));
+          wedgeGroup.appendChild(wPath);
+        }
+      }
+      // Subtle clan separator ribs radiating along the seams between depth-1 founder branches
+      const ribIn = Math.max(106, R[1] - 48);
+      for (let i = 0; i < rootKids.length; i++) {
+        const sec = sectorOf.get(String(rootKids[i].id));
+        if (!sec) continue;
+        const edges = i === 0 ? [sec[0], sec[1]] : [sec[1]];
+        for (const ang of edges) {
+          const rib = el("line");
+          rib.setAttribute("class", "fan-clan-rib");
+          rib.setAttribute("x1", (ribIn * Math.cos(ang)).toFixed(1));
+          rib.setAttribute("y1", (ribIn * Math.sin(ang)).toFixed(1));
+          rib.setAttribute("x2", ((fanOuterR + 4) * Math.cos(ang)).toFixed(1));
+          rib.setAttribute("y2", ((fanOuterR + 4) * Math.sin(ang)).toFixed(1));
+          wedgeGroup.appendChild(rib);
+        }
+      }
+      gZones.appendChild(wedgeGroup);
+
+      // Ornate double-hairline outer frame rim enclosing the entire fan arch
+      const rimOuter = el("path");
+      rimOuter.setAttribute("class", "fan-outer-rim");
+      rimOuter.setAttribute(
+        "d",
+        `M ${(fanOuterR * Math.cos(fanArchA1)).toFixed(1)} ${(fanOuterR * Math.sin(fanArchA1)).toFixed(1)} A ${fanOuterR} ${fanOuterR} 0 0 1 ${(fanOuterR * Math.cos(fanArchA2)).toFixed(1)} ${(fanOuterR * Math.sin(fanArchA2)).toFixed(1)}`,
+      );
+      gRings.appendChild(rimOuter);
+      const rimAccentR = fanOuterR + 10;
+      const rimAccent = el("path");
+      rimAccent.setAttribute("class", "fan-outer-rim-accent");
+      rimAccent.setAttribute(
+        "d",
+        `M ${(rimAccentR * Math.cos(fanArchA1)).toFixed(1)} ${(rimAccentR * Math.sin(fanArchA1)).toFixed(1)} A ${rimAccentR} ${rimAccentR} 0 0 1 ${(rimAccentR * Math.cos(fanArchA2)).toFixed(1)} ${(rimAccentR * Math.sin(fanArchA2)).toFixed(1)}`,
+      );
+      gRings.appendChild(rimAccent);
+    }
+
     for (let d = 1; d <= maxDepth; d++) {
       const zoneIdx = Math.min(d, 7);
       if (!isFan) {
@@ -682,27 +906,57 @@
         lbl.textContent = tr("generationFmt", d + 1);
         gRings.appendChild(lbl);
       } else {
-        const a1 = -Math.PI * 0.985, a2 = -Math.PI * 0.015;
-        const x1 = R[d] * Math.cos(a1), y1 = R[d] * Math.sin(a1);
-        const x2 = R[d] * Math.cos(a2), y2 = R[d] * Math.sin(a2);
+        const x1 = R[d] * Math.cos(fanArchA1), y1 = R[d] * Math.sin(fanArchA1);
+        const x2 = R[d] * Math.cos(fanArchA2), y2 = R[d] * Math.sin(fanArchA2);
         const path = el("path");
         path.setAttribute("class", `gen-ring gen-ring-${zoneIdx}` + (d === 1 ? " is-primary" : ""));
-        path.setAttribute("d", `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${R[d]} ${R[d]} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+        path.setAttribute("d", `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${R[d].toFixed(1)} ${R[d].toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
         gRings.appendChild(path);
-        const lbl = el("text");
-        lbl.setAttribute("class", `gen-ring-label gen-ring-label-${zoneIdx}`);
-        lbl.setAttribute("x", "0");
-        lbl.setAttribute("y", String(d === 1 ? -R[1] - 48 : -(R[d]) - 16));
-        lbl.setAttribute("text-anchor", "middle");
-        lbl.textContent = tr("generationFmt", d + 1);
-        gRings.appendChild(lbl);
+
+        // Place generation labels cleanly along both left and right open baseline edges
+        const stepRoom = d < maxDepth ? (R[d + 1] - R[d]) : fanOuterRimPad;
+        const genText = tr("generationFmt", d + 1);
+        let genFs = Math.max(11, Math.min(20, Math.round((R[maxDepth] || 600) * 0.012)));
+        if (measureCtx) {
+          measureCtx.font = `700 ${genFs}px system-ui, "Segoe UI", sans-serif`;
+          const gw = measureCtx.measureText(genText).width;
+          if (gw > stepRoom * 0.80) genFs = Math.max(9.5, Math.floor(genFs * (stepRoom * 0.80) / gw));
+        }
+        const rNext = d < maxDepth ? R[d + 1] : fanOuterR;
+        const labelR = (R[d] + rNext) / 2;
+        for (const side of [-1, 1]) {
+          const tick = el("line");
+          tick.setAttribute("class", `gen-ring-tick gen-ring-${zoneIdx}`);
+          tick.setAttribute("x1", (side * R[d]).toFixed(1));
+          tick.setAttribute("y1", "0");
+          tick.setAttribute("x2", (side * R[d]).toFixed(1));
+          tick.setAttribute("y2", "14");
+          gRings.appendChild(tick);
+
+          const lbl = el("text");
+          lbl.setAttribute("class", `gen-ring-label gen-ring-label-${zoneIdx} is-baseline`);
+          lbl.style.fontSize = `${genFs}px`;
+          lbl.setAttribute("x", (side * labelR).toFixed(1));
+          lbl.setAttribute("y", String(22 + genFs * 0.55));
+          lbl.setAttribute("text-anchor", "middle");
+          lbl.textContent = genText;
+          gRings.appendChild(lbl);
+        }
       }
     }
 
     if (isFan) {
+      const baseLine = el("line");
+      baseLine.setAttribute("class", "fan-baseline");
+      baseLine.setAttribute("x1", String(-(fanOuterR + 10)));
+      baseLine.setAttribute("y1", "0");
+      baseLine.setAttribute("x2", String(fanOuterR + 10));
+      baseLine.setAttribute("y2", "0");
+      gRings.appendChild(baseLine);
+
       const trunk = el("path");
       trunk.setAttribute("class", "fan-trunk");
-      trunk.setAttribute("d", "M -36 160 Q -26 70 -16 0 L 16 0 Q 26 70 36 160 Q 0 142 -36 160 Z");
+      trunk.setAttribute("d", "M -42 128 Q -28 60 -16 0 L 16 0 Q 28 60 42 128 Q 0 112 -42 128 Z");
       gRings.appendChild(trunk);
     }
 
@@ -720,13 +974,16 @@
         const childPerson = graph.byId.get(childId);
         const childDeceased = K.isDeceased(childPerson);
         const golden = isGoldenHeir(childPerson, b.depth);
-        const col = golden ? "#f5c96a" : colorOf(childId);
+        const childFemale = K.normSex(childPerson) === "F";
+        const col = golden ? "#f5c96a" : (isFan && childFemale ? "#f472b6" : colorOf(childId));
         const d = b.depth;
         const rMid = (a.r + b.r) / 2;
-        const cp1x = rMid * Math.cos(a.angle);
-        const cp1y = rMid * Math.sin(a.angle);
-        const cp2x = (a.r + (b.r - a.r) * 0.56) * Math.cos(b.angle);
-        const cp2y = (a.r + (b.r - a.r) * 0.56) * Math.sin(b.angle);
+        const cp1r = isFan && d >= 2 ? a.r + (b.r - a.r) * 0.46 : rMid;
+        const cp2r = isFan ? a.r + (b.r - a.r) * 0.50 : (a.r + (b.r - a.r) * 0.56);
+        const cp1x = cp1r * Math.cos(a.angle);
+        const cp1y = cp1r * Math.sin(a.angle);
+        const cp2x = cp2r * Math.cos(b.angle);
+        const cp2y = cp2r * Math.sin(b.angle);
         const dAttr = `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)} ${cp2x.toFixed(1)} ${cp2y.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
         const path = el("path");
         const hi = belongsToHighlight(childId);
@@ -734,6 +991,7 @@
           "class",
           `link r-link r-depth-${Math.min(d, 5)}` +
             (golden ? " is-golden-heir-link" : "") +
+            (isFan && childFemale ? " is-female-link" : "") +
             (childDeceased ? " is-deceased-link" : " is-living-link") +
             (dimActive && !hi ? " is-dimmed" : ""),
         );
@@ -763,7 +1021,7 @@
       if (!pt) continue;
       const hi = belongsToHighlight(id);
       const golden = isGoldenHeir(graph.byId.get(id), d);
-      const spec = labelSpec.get(id) || {};
+      const spec = isFan ? { ...(labelSpec.get(id) || {}), isFan: true } : (labelSpec.get(id) || {});
       const nodeEl = buildRadialNode(ctx, id, pt.x, pt.y, pt.angle, d, hi, dimActive, golden, spec);
       if (nodeEl) gNodes.appendChild(nodeEl);
 
@@ -836,7 +1094,7 @@
       ptList.forEach((entry, idx) => {
         const spId = String(entry.person.id);
         const tang = pt.angle + Math.PI / 2;
-        const dist = (d === 0 ? 92 : d === 1 ? 82 : 24) + idx * 18;
+        const dist = (d === 0 ? 92 : d === 1 ? (isFan ? 74 : 82) : (isFan ? 18 : 24)) + idx * (isFan ? 14 : 18);
         const sx = pt.x + dist * Math.cos(tang);
         const sy = pt.y + dist * Math.sin(tang);
         const link = el("path");
@@ -844,7 +1102,10 @@
         link.setAttribute("class", "r-union-link" + (unionDeceased ? " is-deceased-union" : "") + (dimActive && !hi ? " is-dimmed" : ""));
         link.setAttribute("d", `M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} L ${sx.toFixed(1)} ${sy.toFixed(1)}`);
         gLinks.appendChild(link);
-        const spEl = buildRadialNode(ctx, spId, sx, sy, pt.angle, Math.max(2, d + 1), hi, dimActive, false, { labelDir: spec.dir });
+        const spOpts = isFan && d >= 1
+          ? { ...spec, isFan: true, radialLabel: true }
+          : { labelDir: spec.dir, isFan };
+        const spEl = buildRadialNode(ctx, spId, sx, sy, pt.angle, Math.max(2, d + 1), hi, dimActive, false, spOpts);
         if (spEl) {
           spEl.classList.add(entry.isUnion ? "is-spouse" : "is-coparent");
           gNodes.appendChild(spEl);

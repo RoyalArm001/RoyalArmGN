@@ -462,24 +462,51 @@ body.bg-dark #mRadialSvg .gen-zone-7 { fill: rgba(148, 163, 184, 0.038); }
 #mRadialSvg .gen-ring {
   fill: none;
   stroke: var(--ring-line);
-  stroke-width: 2;
-  stroke-dasharray: 7 11;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 9;
 }
-#mRadialSvg .gen-ring-1 { stroke: rgba(184, 123, 22, 0.44); stroke-width: 2.6; stroke-dasharray: none; }
-body.bg-dark #mRadialSvg .gen-ring-1 { stroke: rgba(245, 201, 106, 0.48); }
-#mRadialSvg .gen-ring-2 { stroke: rgba(52, 211, 153, 0.34); }
-#mRadialSvg .gen-ring-3 { stroke: rgba(56, 189, 248, 0.34); }
-#mRadialSvg .gen-ring-4 { stroke: rgba(129, 140, 248, 0.34); }
-#mRadialSvg .gen-ring-5 { stroke: rgba(192, 132, 252, 0.30); }
-#mRadialSvg .gen-ring-6 { stroke: rgba(45, 212, 191, 0.28); }
-#mRadialSvg .gen-ring-7 { stroke: rgba(148, 163, 184, 0.26); }
+#mRadialSvg .gen-ring-1 { stroke: rgba(184, 123, 22, 0.50); stroke-width: 2.2; stroke-dasharray: none; }
+body.bg-dark #mRadialSvg .gen-ring-1 { stroke: rgba(245, 201, 106, 0.56); }
+#mRadialSvg .gen-ring-2 { stroke: rgba(52, 211, 153, 0.36); }
+#mRadialSvg .gen-ring-3 { stroke: rgba(56, 189, 248, 0.36); }
+#mRadialSvg .gen-ring-4 { stroke: rgba(129, 140, 248, 0.36); }
+#mRadialSvg .gen-ring-5 { stroke: rgba(192, 132, 252, 0.32); }
+#mRadialSvg .gen-ring-6 { stroke: rgba(45, 212, 191, 0.30); }
+#mRadialSvg .gen-ring-7 { stroke: rgba(148, 163, 184, 0.28); }
+#mRadialSvg .gen-ring-tick { stroke-dasharray: none; stroke-width: 2; opacity: 0.78; }
+#mRadialSvg .fan-wedges { pointer-events: none; }
+#mRadialSvg .fan-wedge {
+  fill: var(--wedge-color, #55C9A5);
+  stroke: rgba(15, 35, 54, 0.09);
+  stroke-width: 0.8;
+}
+body.bg-dark #mRadialSvg .fan-wedge { stroke: rgba(255, 255, 255, 0.08); }
+#mRadialSvg .fan-wedge-d1 { fill-opacity: 0.17; }
+#mRadialSvg .fan-wedge-d2 { fill-opacity: 0.13; }
+#mRadialSvg .fan-wedge-d3 { fill-opacity: 0.095; }
+#mRadialSvg .fan-wedge-d4 { fill-opacity: 0.075; }
+#mRadialSvg .fan-wedge-d5 { fill-opacity: 0.06; }
+body.bg-dark #mRadialSvg .fan-wedge-d1 { fill-opacity: 0.20; }
+body.bg-dark #mRadialSvg .fan-wedge-d2 { fill-opacity: 0.145; }
+body.bg-dark #mRadialSvg .fan-wedge-d3 { fill-opacity: 0.11; }
+body.bg-dark #mRadialSvg .fan-wedge-d4 { fill-opacity: 0.085; }
+body.bg-dark #mRadialSvg .fan-wedge-d5 { fill-opacity: 0.07; }
+#mRadialSvg .fan-wedge.is-dimmed { fill-opacity: 0.02 !important; stroke-opacity: 0.04 !important; }
+#mRadialSvg .fan-clan-rib { stroke: rgba(120, 82, 24, 0.22); stroke-width: 1.4; }
+body.bg-dark #mRadialSvg .fan-clan-rib { stroke: rgba(245, 201, 106, 0.26); }
+#mRadialSvg .fan-outer-rim { fill: none; stroke: rgba(180, 120, 22, 0.38); stroke-width: 2.2; }
+body.bg-dark #mRadialSvg .fan-outer-rim { stroke: rgba(245, 201, 106, 0.42); }
+#mRadialSvg .fan-outer-rim-accent { fill: none; stroke: rgba(30, 58, 86, 0.20); stroke-width: 1.2; stroke-dasharray: 4 7; }
+body.bg-dark #mRadialSvg .fan-outer-rim-accent { stroke: rgba(148, 208, 224, 0.24); }
+#mRadialSvg .fan-baseline { stroke: rgba(180, 120, 22, 0.32); stroke-width: 1.8; }
+body.bg-dark #mRadialSvg .fan-baseline { stroke: rgba(245, 201, 106, 0.38); }
 #mRadialSvg .gen-ring-label {
-  font: 700 22px system-ui, "Segoe UI", sans-serif;
+  font: 700 18px system-ui, "Segoe UI", sans-serif;
   fill: var(--ring-text);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   paint-order: stroke;
   stroke: var(--label-halo);
-  stroke-width: 7px;
+  stroke-width: 5px;
   stroke-linejoin: round;
 }
 #mRadialSvg .gen-ring-label-1 { fill: #b45309; }
@@ -506,13 +533,25 @@ body.bg-dark #mRadialSvg .gen-ring-label-6 { fill: #5eead4; }
   stroke-dasharray: 4 4;
   opacity: 0.72;
 }
-#mRadialSvg .r-link { opacity: 0.90; }
-body.bg-dark #mRadialSvg .r-link { opacity: 0.80; }
-#mRadialSvg .r-link.r-depth-1 { stroke-width: 6.4; opacity: 0.94; }
-#mRadialSvg .r-link.r-depth-2 { stroke-width: 4.1; opacity: 0.88; }
-#mRadialSvg .r-link.r-depth-3 { stroke-width: 2.5; opacity: 0.78; }
-#mRadialSvg .r-link.r-depth-4 { stroke-width: 1.7; opacity: 0.70; }
-#mRadialSvg .r-link.r-depth-5 { stroke-width: 1.25; opacity: 0.62; }
+#mRadialSvg .r-link { opacity: 0.84; }
+body.bg-dark #mRadialSvg .r-link { opacity: 0.72; }
+#mRadialSvg .r-link.r-depth-1 { stroke-width: 4.4; opacity: 0.92; }
+#mRadialSvg .r-link.r-depth-2 { stroke-width: 2.8; opacity: 0.84; }
+#mRadialSvg .r-link.r-depth-3 { stroke-width: 1.85; opacity: 0.72; }
+#mRadialSvg .r-link.r-depth-4 { stroke-width: 1.2; opacity: 0.58; }
+#mRadialSvg .r-link.r-depth-5 { stroke-width: 0.95; opacity: 0.50; }
+#mRadialSvg .r-link.is-female-link { opacity: 0.52; }
+body:not(.bg-dark) #mRadialSvg .r-link.is-golden-heir-link:not(.is-deceased-link) { stroke: #d97706; opacity: 0.88; }
+#mRadialSvg .r-node.is-female .r-dot {
+  stroke: #f472b6;
+  fill: color-mix(in srgb, #f472b6 26%, var(--card));
+}
+#mRadialSvg .r-node.is-female.deceased .r-dot { stroke: var(--rip-border); fill: var(--rip-bg); }
+#mRadialSvg .r-node.is-female:not(.is-golden-heir) :is(.r-label, .r-label-parent, .r-label-mid).is-radial-text { fill: #9d174d; }
+body.bg-dark #mRadialSvg .r-node.is-female:not(.is-golden-heir) :is(.r-label, .r-label-parent, .r-label-mid).is-radial-text { fill: #fbcfe8; }
+#mRadialSvg .r-label.is-radial-text { stroke-width: 2.6px; }
+#mRadialSvg .r-label-parent.is-radial-text { stroke-width: 2.8px; }
+#mRadialSvg .r-label-mid.is-radial-text { stroke-width: 3.2px; }
 #mRadialSvg .is-deceased-link {
   stroke: var(--deceased-line) !important;
   animation: none !important;
@@ -591,8 +630,9 @@ body.bg-dark #mRadialSvg .r-node.is-golden-heir :is(.r-label-mid, .r-label-paren
   stroke: var(--gold-ring);
   stroke-width: 3.6;
 }
-#mRadialSvg .r-patriarch-name { font: 800 18px system-ui, "Segoe UI", sans-serif; fill: var(--name); pointer-events: none; }
-#mRadialSvg .r-patriarch-dates { font: 600 13px system-ui, "Segoe UI", sans-serif; fill: var(--gold-ring); pointer-events: none; }
+#mRadialSvg .r-patriarch-name { font: 800 17px system-ui, "Segoe UI", sans-serif; fill: var(--name); pointer-events: none; }
+#mRadialSvg .r-patriarch-surname { font: 600 11.5px system-ui, "Segoe UI", sans-serif; fill: var(--surname); pointer-events: none; }
+#mRadialSvg .r-patriarch-dates { font: 600 12px system-ui, "Segoe UI", sans-serif; fill: var(--gold-ring); pointer-events: none; }
 #mRadialSvg .patriarch-badge rect { stroke: var(--gold-ring); fill: #f8d795; }
 #mRadialSvg .patriarch-badge .head-label { fill: #432b10; font-size: 10.5px; font-weight: 700; }
 #mRadialSvg .r-founder-pill {

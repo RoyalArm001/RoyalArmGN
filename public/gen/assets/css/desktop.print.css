@@ -34,7 +34,7 @@
 .gen-ink, .gen-ink * { animation:none !important; transition:none !important; filter:none !important; pointer-events:none; }
 .gen-ink { --branch:#357369; --ink:#122c3c; }
 .gen-ink text { font:700 17px system-ui,sans-serif; fill:var(--ink); stroke:none; }
-.gen-ink :is(.family-name,.life-dates,.r-founder-year) { font-size:14px; font-weight:500; }
+.gen-ink :is(.family-name,.life-dates,.r-founder-year,.r-patriarch-surname) { font-size:14px; font-weight:500; }
 .gen-ink .scheme-generation { font-size:12px; }
 .gen-ink .monogram { font-size:25px; }
 .gen-ink :is(.person-surface,.portrait,.r-founder-pill,.r-patriarch-disk,.r-dot,.r-daughter-dot) {

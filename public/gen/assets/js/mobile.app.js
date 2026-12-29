@@ -1597,8 +1597,7 @@ document.addEventListener('click', (e)=>{
     const vp = $('#mRadialViewport');
     if(!vp) return;
     radialCamera ??= window.FTTreeView.camera(vp, applyRadialView);
-    const transform = moving ? radialCamera.preview : radialCamera.commit;
-    transform(RVIEW.x, RVIEW.y, RVIEW.scale);
+    radialCamera.commit(RVIEW.x, RVIEW.y, RVIEW.scale);
     const pct = $('#mZoomPct');
     const label = Math.max(1, Math.round(RVIEW.scale * 100)) + '%';
     if(pct && pct.textContent !== label) pct.textContent = label;
@@ -2043,6 +2042,19 @@ document.addEventListener('click', (e)=>{
       }else if(node.classList.contains('is-patriarch')){
         px = 0;
         py = 72;
+      }else if(node.querySelector('.r-label-rot')){
+        const ang = Number(node.dataset.angle);
+        const rad = Number.isFinite(ang) ? ang : -Math.PI / 2;
+        const lblEl = node.querySelector('.r-label-mid, .r-label-parent, .r-label');
+        let radialDist = 30;
+        if(lblEl && lblEl.getBBox){
+          try{
+            const tb = lblEl.getBBox();
+            radialDist = Math.max(Math.abs(tb.x), Math.abs(tb.x + tb.width)) + bw / 2 + 8;
+          }catch{}
+        }
+        px = Math.cos(rad) * radialDist;
+        py = Math.sin(rad) * radialDist;
       }else{
         const lblEl = node.querySelector('.r-label-mid, .r-label-parent, .r-label');
         if(lblEl && lblEl.getBBox){

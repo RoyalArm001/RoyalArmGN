@@ -170,8 +170,7 @@
 
     function apply(moving = false) {
       hideReader();
-      if (moving && currentLayout() === "radial") camera.preview(tx, ty, scale);
-      else camera.commit(tx, ty, scale);
+      camera.commit(tx, ty, scale);
       viewport.classList.toggle("tree-overview", isOverview());
       viewport.classList.toggle("radial-far", isFan() && scale < 0.30);
       drawMap();
@@ -318,7 +317,10 @@
     container.addEventListener("wheel", (e) => {
       e.preventDefault();
       const rect = container.getBoundingClientRect();
-      zoomAt(e.deltaY < 0 ? 1.14 : 0.88, e.clientX - rect.left, e.clientY - rect.top);
+      const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? container.clientHeight : 1;
+      const dy = Math.max(-180, Math.min(180, e.deltaY * unit));
+      if (!dy) return;
+      zoomAt(Math.exp(-0.0013 * dy), e.clientX - rect.left, e.clientY - rect.top);
     }, { passive: false });
 
     let moved = false;

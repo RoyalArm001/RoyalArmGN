@@ -1,7 +1,6 @@
 #tree-svg[data-layout-mode="radial"], #mRadialSvg {
   overflow: visible;
   transform-origin: 0 0;
-  will-change: transform;
 }
 #gen-eye {
   position: fixed;
