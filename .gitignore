@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+backups/
+logs/
+tmp/
+data/update-notice.json
+data/update-notice.json.tmp
+.last-deployed-tag
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db

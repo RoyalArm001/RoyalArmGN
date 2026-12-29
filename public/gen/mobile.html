@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="hy" data-loading>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Տոհմածառ</title>
+  <meta name="theme-color" content="#f6f6f6" />
+  <link rel="manifest" href="/gen/manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="/gen/img/LogoArm.png" />
+  <link rel="apple-touch-icon" href="/gen/img/icons/icon-192.png" />
+
+  <!-- CSS -->
+  <!-- cache-bust to avoid stale SW/cache on mobile -->
+  <link rel="stylesheet" href="/gen/assets/css/base.css?v=v4" />
+  <link rel="stylesheet" href="/gen/assets/css/mobile.app.css?v=6" />
+  <style>
+    html[data-loading] body > :not(#account-loading){display:none!important}
+    #account-loading{position:fixed;inset:0;z-index:999999;display:grid;place-content:center;text-align:center;gap:16px;padding:24px;background:#0a2326;color:#e2fff0;font:16px/1.55 sans-serif}
+    #account-loading a{color:#87e8c2}
+  </style>
+  <link rel="stylesheet" href="/gen/assets/css/mobile.tree.css?v=13">
+  <link rel="stylesheet" href="/gen/assets/css/botanical.css?v=13">
+  <link rel="stylesheet" href="/gen/assets/css/tree-view.css?v=1">
+</head>
+<body class="ft-mobile mobile-tree">
+<div id="account-loading" role="status">Բացվում է ձեր տոհմածառը… <a href="/login">Մուտք</a></div>
+
+<header class="m-top">
+  <div class="m-top-left">
+    <div class="m-logo" aria-hidden="true"></div>
+    <div class="m-title">
+      <div class="m-title-name" data-gen-i18n="title">Տոհմածառ</div>
+      <div class="m-title-time" data-ft="mobile-time">--:--</div>
+    </div>
+  </div>
+  <div id="mModeBar" class="m-mode-bar" role="group" aria-label="Ցուցադրման ռեժիմ">
+    <button type="button" class="m-mode-btn is-active" data-mview="focus" aria-pressed="true" data-gen-i18n="mobileViewCard">Քարտ</button>
+    <button type="button" class="m-mode-btn" data-mview="radial" aria-pressed="false" data-gen-i18n="mobileViewTree">Ծառ</button>
+    <button type="button" class="m-mode-btn" data-mview="roots" aria-pressed="false" data-gen-i18n="layoutRoots">Արմատ</button>
+    <button type="button" class="m-mode-btn" data-mview="fan" aria-pressed="false" data-gen-i18n="layoutFan">Հովհար</button>
+  </div>
+</header>
+
+<div id="mLineageChip" class="m-lineage-chip" hidden role="status">
+  <span class="m-lc-dot"></span>
+  <span class="m-lc-text"></span>
+  <button type="button" id="mLineageClear">×</button>
+</div>
+
+<div id="mInfobar" class="m-infobar" aria-live="polite"></div>
+
+<main class="m-main">
+  <!-- Mobile Focus Tree (lightweight, renders only focused person + 1 generation) -->
+  <div id="mFocusTree" class="m-tree-focus" aria-label="Տոհմածառ">
+    <svg id="mFocusLines" class="m-lines" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="mFocusNodes" class="m-nodes" aria-live="polite"></div>
+  </div>
+  <!-- Mobile Roots & Fan canvas -->
+  <div id="mRadialTree" class="m-tree-radial hidden" aria-label="Տոհմածառ">
+    <svg id="mRadialSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Տոհմածառ">
+      <g id="mRadialViewport"></g>
+    </svg>
+    <div id="mLineagePopover" class="m-ln-popover" role="menu" aria-label="Ազգեր" hidden></div>
+    <button type="button" id="mBranchFoldBtn" class="m-fold-all-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="mLineagePopover" hidden>Ազգեր ▾</button>
+    <div id="mRadialZoomBar" class="m-zoom-bar" aria-label="Մասշտաբ">
+      <button type="button" id="mZoomOut" class="m-zoom-btn" aria-label="Փոքրացնել">−</button>
+      <span id="mZoomPct" class="m-zoom-pct">100%</span>
+      <button type="button" id="mZoomIn" class="m-zoom-btn" aria-label="Մեծացնել">+</button>
+      <button type="button" id="mZoomFit" class="m-zoom-btn is-fit" aria-label="Տեղավորել">⌖</button>
+    </div>
+  </div>
+</main>
+
+<nav class="m-bottom" aria-label="Նավարկում">
+  <button class="m-nav" type="button" data-action="home" aria-label="Սկիզբ">
+    <span class="m-nav-ic">🏠</span><span class="m-nav-t">Սկիզբ</span>
+  </button>
+<button class="m-nav" type="button" data-action="search" aria-label="Որոնում">
+    <span class="m-nav-ic">🔎</span><span class="m-nav-t">Որոնում</span>
+  </button>
+  <button class="m-nav" type="button" data-action="backup" aria-label="Պահուստ">
+    <span class="m-nav-ic">💾</span><span class="m-nav-t">Պահուստ</span>
+  </button>
+  <button class="m-nav" type="button" data-action="menu" aria-label="Մենյու">
+    <span class="m-nav-ic">☰</span><span class="m-nav-t">Մենյու</span>
+  </button>
+</nav>
+<!-- Search Sheet -->
+<div class="m-sheet" id="mSearchSheet" role="dialog" aria-label="Որոնում" aria-hidden="true">
+  <div class="m-sheet-backdrop" data-action="close-search"></div>
+  <div class="m-sheet-card">
+    <div class="m-sheet-head">
+      <div class="m-sheet-title">Փնտրել</div>
+      <button class="m-icon" type="button" data-action="close-search" aria-label="Փակել">✕</button>
+    </div>
+    <div class="m-sheet-body">
+      <input id="mSearchInput" class="m-input" type="search" placeholder="Գրիր անուն կամ ազգանուն…" autocomplete="off" />
+      <div id="mSearchResults" class="m-results"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Drawer -->
+<div class="m-dim" data-action="close-menu" aria-hidden="true"></div>
+<aside class="m-drawer" aria-hidden="true" inert aria-label="Մենյու">
+  <header class="m-drawer-header">
+    <h3 class="m-drawer-title">Մենյու</h3>
+    <button type="button" class="m-icon" data-action="close-menu" aria-label="Փակել">×</button>
+  </header>
+  <div id="mAccessBannerSlot" class="m-access-slot"></div>
+  <section class="m-card" id="mLineageCard">
+    <div class="m-card-h" data-gen-i18n="drawerLineage">Տոհմ և ազգ</div>
+    <div class="m-hint" id="mLineagePatriarch"></div>
+    <div class="m-ln-pills" id="mLineagePills"></div>
+    <div class="m-ln-actions">
+      <button class="m-mini-btn" type="button" id="mLnAutoCreate">+ Ստեղծել ազգեր</button>
+      <button class="m-mini-btn" type="button" id="mLnAutoSurnames">Ավտո «յան»</button>
+    </div>
+    <div class="m-ln-list" id="mLineageList"></div>
+  </section>
+
+  <section class="m-card">
+    <div class="m-card-h">Ցուցադրում</div>
+    <div class="m-color-row" style="margin-bottom:8px;">
+      <div class="m-color-lbl" data-gen-i18n="drawerLang">Լեզու</div>
+      <select id="mLangSelect" aria-label="Լեզու" style="padding:6px 10px;border-radius:10px;border:1px solid rgba(15,23,42,.18);background:#fff;color:#0f172a;font-size:14px;">
+        <option value="hy">Հայերեն</option>
+        <option value="en">English</option>
+        <option value="ru">Русский</option>
+      </select>
+    </div>
+
+    <div class="m-toggle">
+      <div class="m-toggle-l">Գծերի անիմացիա</div>
+      <button class="m-switch" type="button" role="switch" aria-checked="true" aria-label="Գծերի անիմացիա" data-pref="ft_pref_anim" data-default="1"></button>
+    </div>
+<div class="m-seg" data-bg-mode>
+      <button type="button" data-mode="auto" class="is-active">Ավտո</button>
+      <button type="button" data-mode="dark">Գիշեր</button>
+      <button type="button" data-mode="light">Ցերեկ</button>
+    </div>
+
+    <div class="m-seg" data-bg-anim>
+      <button type="button" data-anim="off" class="is-active">Անջատել</button>
+      <button type="button" data-anim="anim1">Ալիքներ</button>
+      <button type="button" data-anim="anim2">Հոսք</button>
+    </div>
+    <div class="m-hint">Միաժամանակ կարող է աշխատել միայն 1 անիմացիա։</div>
+
+    <div class="m-sec-title" style="margin-top:14px;">Գույներ</div>
+    <div class="m-color-row">
+      <div class="m-color-lbl" data-color-label="root">Տոհմ</div>
+      <input class="m-color" type="color" aria-label="Տոհմի գույն" data-color="root" value="#7dd3fc" />
+    </div>
+    <div class="m-color-row">
+      <div class="m-color-lbl">Սերունդ</div>
+      <input class="m-color" type="color" aria-label="Սերնդի գույն" data-color="child" value="#c4b5fd" />
+    </div>
+    <div class="m-hint">Գույները կարտացոլվեն թե՛ գծերում, թե՛ քարտերի ֆոնի վրա։</div>
+
+
+    <div class="m-export-wrap" style="margin-top:12px;">
+      <button class="m-mini-btn" id="m-auth-btn" type="button" style="width:100%;margin-bottom:8px;">Դուրս գալ</button>
+      <button class="m-mini-btn" type="button" data-action="export" style="width:100%;margin-bottom:8px;">Ներբեռնել պատճենը</button>
+      <a class="m-mini-btn" href="/?desktop=1" style="display:block;width:100%;text-align:center;text-decoration:none;box-sizing:border-box;">Համակարգչային տեսք</a>
+    </div>
+</section>
+<div class="m-mini-row" style="flex-wrap:wrap;gap:8px;padding:0 14px 16px;">
+  <a class="m-mini-btn" href="/gen/mobile-stats.html">Վիճակագրություն</a>
+  <a class="m-mini-btn" href="/privacy" target="_blank" rel="noopener noreferrer">Կանոններ և գաղտնիություն</a>
+  <a class="m-mini-btn" href="/gen/mobile-help.html">Օգնություն</a>
+  <a class="m-mini-btn" href="/gen/mobile-about.html">Մասին</a>
+  <a class="m-mini-btn" href="/gen/mobile-author.html">Հեղինակ</a>
+  <a class="m-mini-btn" href="/gen/mobile-contact.html">Կապ</a>
+</div>
+</aside>
+
+<script src="/gen/assets/js/core/i18n.js?v=v22"></script>
+<script src="/gen/assets/js/modules/users.js?v=v10"></script>
+<script src="/gen/assets/js/modules/users-ui.js?v=v10"></script>
+<script src="/gen/assets/js/core/kinship.js?v=v12"></script>
+<script src="/gen/assets/js/core/daylight.js?v=1"></script>
+<script src="/gen/assets/js/core/radial.js?v=v2"></script>
+<script src="/gen/assets/js/core/scheme.js?v=4"></script>
+<script src="/gen/assets/js/core/tree-view.js?v=1"></script>
+<script src="/gen/assets/js/core/botanical.js?v=14"></script>
+<script src="/gen/assets/js/core/update-watch.js?v=2"></script>
+<script src="/gen/assets/js/mobile.app.js?v=mob8"></script>
+<script src="/gen/assets/js/register-sw.js?v=2"></script>
+
+  <!-- Add / Edit Person Modal -->
+  <div id="mAddModal" class="m-modal" aria-hidden="true">
+    <div class="m-modal-dim"></div>
+    <div class="m-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="mAddTitle">
+      <h3 id="mAddTitle">Ավելացնել երեխա</h3>
+      <div id="mAddContext"></div>
+      <div id="mBulkBar" class="m-bulk-bar" hidden>
+        <div class="m-bulk-head">
+          <span data-gen-i18n="childCountLabel">Քանակ</span>
+          <input id="mChildCount" type="number" min="1" max="20" value="1" aria-label="Երեխաների քանակ" />
+        </div>
+        <div class="m-bulk-pills">
+          <button type="button" class="m-bulk-pill is-active" data-mbulk="1">1</button>
+          <button type="button" class="m-bulk-pill" data-mbulk="2">2</button>
+          <button type="button" class="m-bulk-pill" data-mbulk="3">3</button>
+          <button type="button" class="m-bulk-pill" data-mbulk="4">4</button>
+          <button type="button" class="m-bulk-pill" data-mbulk="5">5</button>
+        </div>
+      </div>
+      <div class="m-form">
+        <div id="mBulkChildren" class="m-bulk-list" hidden></div>
+        <div id="mAddSingle">
+        <div>
+          <label for="mAddName">Անուն</label>
+          <input id="mAddName" maxlength="160" type="text" placeholder="օր․ Ստեփան Մարտիրոսյան" />
+        </div>
+        <div class="m-date-stack">
+          <div>
+            <label for="mAddBirth">Ծն․ ամսաթիվ</label>
+            <div class="m-date-row">
+              <input id="mAddBirth" type="date" max="2200-12-31" />
+              <button type="button" class="m-date-clear" data-mclear-date="birth" aria-label="Մաքրել">×</button>
+            </div>
+            <div id="mAddBirthHint" class="m-date-hint" hidden></div>
+          </div>
+          <div>
+            <label for="mAddDeath">Մահ․ ամսաթիվ</label>
+            <div class="m-date-row">
+              <input id="mAddDeath" type="date" max="2200-12-31" />
+              <button type="button" class="m-date-clear" data-mclear-date="death" aria-label="Մաքրել">×</button>
+            </div>
+            <div id="mAddDeathHint" class="m-date-hint" hidden></div>
+          </div>
+        </div>
+        <div class="row">
+          <div style="flex:1">
+            <label for="mAddGender">Սեռ</label>
+            <select id="mAddGender">
+              <option value="">Չի նշվել</option>
+              <option value="m">Տղամարդ</option>
+              <option value="f">Կին</option>
+            </select>
+          </div>
+          <div style="flex:1">
+            <label for="mAddDeceased">Կարգավիճակ</label>
+            <select id="mAddDeceased">
+              <option value="false">Կենդանի</option>
+              <option value="true">Մահացած</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="mAddSpouse">Ամուսին / Կին</label>
+          <input id="mAddSpouse" maxlength="160" type="text" placeholder="օր․ Աննա (ըստ ցանկության)" />
+        </div>
+        <div>
+          <label for="mAddPhotoFile">Լուսանկար (վերբեռնել կամ URL)</label>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
+            <img id="mAddPhotoPreview" alt="" style="display:none;width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid rgba(15,23,42,.15);" />
+            <input id="mAddPhotoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="flex:1;min-width:160px;" />
+            <button id="mAddPhotoClear" class="m-btn" type="button" style="display:none;padding:6px 10px;">Ջնջել</button>
+          </div>
+          <input id="mAddPhoto" type="text" placeholder="https://... (ըստ ցանկության)" style="margin-top:6px;" />
+        </div>
+        <div>
+          <label for="mAddNote">Նշում</label>
+          <textarea id="mAddNote" maxlength="2000" rows="2" placeholder="զբաղմունք, քաղաք, կարևոր տվյալներ"></textarea>
+        </div>
+        </div>
+      </div>
+      <div class="actions">
+          <button class="m-btn" type="button" id="mAddCancel">Չեղարկել</button>
+          <button class="m-btn primary" type="button" id="mAddSave">Պահպանել</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div id="mConfirmModal" class="m-modal" aria-hidden="true">
+    <div class="m-modal-dim"></div>
+    <div class="m-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="mConfirmText">
+      <h3 id="mConfirmText">Ջնջե՞լ</h3>
+      <div class="actions" style="justify-content:flex-end;display:flex;gap:10px;margin-top:10px;">
+        <button class="m-btn" type="button" id="mDeleteCancel">Ոչ</button>
+        <button class="m-btn danger" type="button" id="mDeleteSave">Այո, ջնջել</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Lineage Share Sheet -->
+  <div id="mShareModal" class="m-modal" aria-hidden="true">
+    <div class="m-modal-dim" id="mShareDim"></div>
+    <div class="m-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="mShareTitle">
+      <h3 id="mShareTitle">Կիսվել ազգով</h3>
+      <div class="m-form">
+        <div id="mShareScopeName" class="m-hint"></div>
+        <div>
+          <label for="mShareLabel">Անվանում</label>
+          <input id="mShareLabel" type="text" maxlength="60" placeholder="Օր․ Ընտանեկան խմբի համար" />
+        </div>
+        <div class="row">
+          <div>
+            <label for="mShareMode">Ռեժիմ</label>
+            <select id="mShareMode">
+              <option value="view">Դիտում</option>
+              <option value="edit">Խմբագրում</option>
+            </select>
+          </div>
+          <div>
+            <label for="mShareDays">Ժամկետ</label>
+            <select id="mShareDays">
+              <option value="7">7 օր</option>
+              <option value="30" selected>30 օր</option>
+              <option value="90">90 օր</option>
+              <option value="0">Անժամկետ</option>
+            </select>
+          </div>
+        </div>
+        <div id="mShareResult" hidden>
+          <input id="mShareUrl" type="text" readonly />
+          <button class="m-btn primary" type="button" id="mShareCopy" style="width:100%;margin-top:8px;">Պատճենել</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="m-btn" type="button" id="mShareCancel">Փակել</button>
+        <button class="m-btn primary" type="button" id="mShareCreate">Ստեղծել հղում</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Person Action Sheet (used in Circular Tree view) -->
+  <div id="mPersonSheet" class="m-sheet" role="dialog" aria-modal="true" aria-labelledby="mPsName" aria-hidden="true">
+    <div class="m-sheet-backdrop" data-action="close-ps"></div>
+    <div class="m-sheet-card m-ps-card">
+      <div class="m-sheet-head">
+        <div style="min-width:0;">
+          <div class="m-sheet-title" id="mPsName">—</div>
+          <div class="m-ps-meta" id="mPsMeta"></div>
+        </div>
+        <button class="m-icon" type="button" data-action="close-ps" aria-label="Փակել">✕</button>
+      </div>
+      <div class="m-sheet-body m-ps-body">
+        <div id="mPsDetails" class="m-ps-details"></div>
+        <div class="m-ps-actions">
+          <button type="button" class="m-btn primary" id="mPsFocus">Բացել քարտում</button>
+          <button type="button" class="m-btn" id="mPsToggleBranch" hidden>Բացել ճյուղը</button>
+          <button type="button" class="m-btn" id="mPsEdit">Խմբագրել</button>
+          <button type="button" class="m-btn" id="mPsAddChild">+ Երեխա</button>
+          <button type="button" class="m-btn" id="mPsAddMulti" data-gen-i18n="addMultipleChildren">+ Մի քանի երեխա</button>
+          <button type="button" class="m-btn" id="mPsMoveLeft" data-gen-i18n="moveBranchLeft">◀ Տանել ձախ</button>
+          <button type="button" class="m-btn" id="mPsMoveRight" data-gen-i18n="moveBranchRight">Տանել աջ ▶</button>
+          <button type="button" class="m-btn danger" id="mPsDelete">Ջնջել</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

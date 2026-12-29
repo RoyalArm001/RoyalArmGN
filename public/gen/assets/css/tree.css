@@ -1,0 +1,1026 @@
+/* Desktop SVG canvas — RoyalArm GEN 3-mode Family Tree Renderer (Radial / Fan / Scheme). */
+#tree-container {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  background:
+    radial-gradient(64% 62% at 50% 48%, rgba(20, 72, 86, 0.34) 0%, rgba(10, 26, 40, 0.62) 55%, rgba(5, 11, 20, 0.88) 100%);
+}
+body.gen-light #tree-container {
+  background:
+    radial-gradient(68% 64% at 50% 48%, rgba(255, 253, 246, 0.96) 0%, rgba(242, 246, 249, 0.95) 60%, rgba(226, 234, 241, 0.98) 100%);
+}
+#tree-container:active { cursor: grabbing; }
+
+#tree-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  --card: #0f2233;
+  --card-elev: #153047;
+  --name: #f4fafc;
+  --surname: #d3e4ed;
+  --date: #9eb4c6;
+  --gold-ring: #f5c96a;
+  --gold-glow: rgba(245, 201, 106, 0.32);
+  --ring-line: rgba(148, 208, 224, 0.24);
+  --ring-line-strong: rgba(245, 201, 106, 0.40);
+  --ring-text: rgba(190, 228, 240, 0.80);
+  --label-halo: rgba(6, 16, 26, 0.92);
+  --line-shadow: rgba(2, 10, 25, 0.45);
+  --trunk-fill: rgba(245, 201, 106, 0.14);
+  --trunk-stroke: rgba(245, 201, 106, 0.45);
+  --deceased-line: rgba(255, 255, 255, 0.88);
+  --rip-bg: rgba(11, 20, 32, 0.94);
+  --rip-border: rgba(241, 245, 249, 0.86);
+  --rip-text: #f8fafc;
+  --rip-halo: rgba(255, 255, 255, 0.34);
+}
+body.gen-light #tree-svg {
+  --card: #ffffff;
+  --card-elev: #f8fafc;
+  --name: #0f2336;
+  --surname: #2c465e;
+  --date: #526c82;
+  --gold-ring: #b87b16;
+  --gold-glow: rgba(184, 123, 22, 0.22);
+  --ring-line: rgba(30, 58, 86, 0.18);
+  --ring-line-strong: rgba(184, 123, 22, 0.36);
+  --ring-text: rgba(30, 58, 86, 0.78);
+  --label-halo: rgba(250, 252, 253, 0.94);
+  --line-shadow: rgba(20, 36, 64, 0.14);
+  --trunk-fill: rgba(184, 123, 22, 0.12);
+  --trunk-stroke: rgba(184, 123, 22, 0.42);
+  --deceased-line: rgba(71, 85, 105, 0.72);
+  --rip-bg: rgba(248, 250, 252, 0.96);
+  --rip-border: rgba(51, 65, 85, 0.74);
+  --rip-text: #1e293b;
+  --rip-halo: rgba(51, 65, 85, 0.26);
+}
+
+#tree-svg .links,
+#tree-svg .unions,
+#tree-svg .gen-rings,
+#tree-svg .branch-banners { pointer-events: none; }
+
+/* Concentric generation color zones & guides (Radial & Fan) */
+#tree-svg .gen-zones { pointer-events: none; }
+#tree-svg .gen-zone-1 { fill: rgba(245, 201, 106, 0.065); }
+#tree-svg .gen-zone-2 { fill: rgba(52, 211, 153, 0.055); }
+#tree-svg .gen-zone-3 { fill: rgba(56, 189, 248, 0.052); }
+#tree-svg .gen-zone-4 { fill: rgba(129, 140, 248, 0.052); }
+#tree-svg .gen-zone-5 { fill: rgba(192, 132, 252, 0.045); }
+#tree-svg .gen-zone-6 { fill: rgba(45, 212, 191, 0.042); }
+#tree-svg .gen-zone-7 { fill: rgba(148, 163, 184, 0.038); }
+body.gen-light #tree-svg .gen-zone-1 { fill: rgba(217, 119, 6, 0.075); }
+body.gen-light #tree-svg .gen-zone-2 { fill: rgba(16, 185, 129, 0.070); }
+body.gen-light #tree-svg .gen-zone-3 { fill: rgba(14, 165, 233, 0.065); }
+body.gen-light #tree-svg .gen-zone-4 { fill: rgba(99, 102, 241, 0.060); }
+body.gen-light #tree-svg .gen-zone-5 { fill: rgba(168, 85, 247, 0.055); }
+body.gen-light #tree-svg .gen-zone-6 { fill: rgba(20, 184, 166, 0.055); }
+body.gen-light #tree-svg .gen-zone-7 { fill: rgba(100, 116, 139, 0.048); }
+
+#tree-svg .gen-ring {
+  fill: none;
+  stroke: var(--ring-line);
+  stroke-width: 2;
+  stroke-dasharray: 7 11;
+}
+#tree-svg .gen-ring-1 { stroke: rgba(245, 201, 106, 0.48); stroke-width: 2.6; stroke-dasharray: none; }
+#tree-svg .gen-ring-2 { stroke: rgba(52, 211, 153, 0.34); }
+#tree-svg .gen-ring-3 { stroke: rgba(56, 189, 248, 0.34); }
+#tree-svg .gen-ring-4 { stroke: rgba(129, 140, 248, 0.34); }
+#tree-svg .gen-ring-5 { stroke: rgba(192, 132, 252, 0.30); }
+#tree-svg .gen-ring-6 { stroke: rgba(45, 212, 191, 0.28); }
+#tree-svg .gen-ring-7 { stroke: rgba(148, 163, 184, 0.26); }
+#tree-svg .gen-ring-label {
+  font: 700 22px system-ui, "Segoe UI", sans-serif;
+  fill: var(--ring-text);
+  letter-spacing: 0.04em;
+  paint-order: stroke;
+  stroke: var(--label-halo);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+}
+#tree-svg .gen-ring-label-1 { fill: #f5c96a; }
+#tree-svg .gen-ring-label-2 { fill: #6ee7b7; }
+#tree-svg .gen-ring-label-3 { fill: #7dd3fc; }
+#tree-svg .gen-ring-label-4 { fill: #a5b4fc; }
+#tree-svg .gen-ring-label-5 { fill: #d8b4fe; }
+#tree-svg .gen-ring-label-6 { fill: #5eead4; }
+body.gen-light #tree-svg .gen-ring-label-1 { fill: #b45309; }
+body.gen-light #tree-svg .gen-ring-label-2 { fill: #047857; }
+body.gen-light #tree-svg .gen-ring-label-3 { fill: #0369a1; }
+body.gen-light #tree-svg .gen-ring-label-4 { fill: #4338ca; }
+body.gen-light #tree-svg .gen-ring-label-5 { fill: #7e22ce; }
+body.gen-light #tree-svg .gen-ring-label-6 { fill: #0f766e; }
+#tree-svg .fan-trunk {
+  fill: var(--trunk-fill);
+  stroke: var(--trunk-stroke);
+  stroke-width: 2.2;
+}
+
+/* Shared links + smooth spotlight dimming */
+#tree-svg .link,
+#tree-svg .coparent-link,
+#tree-svg .r-union-link {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: opacity 0.22s ease, stroke-width 0.22s ease;
+}
+#tree-svg .s-link,
+#tree-svg .coparent-link {
+  stroke-width: 2.5;
+  opacity: 0.86;
+}
+#tree-svg .coparent-link { stroke-dasharray: 4 5; }
+#tree-svg .r-union-link {
+  stroke: var(--gold-ring);
+  stroke-width: 1.8;
+  stroke-dasharray: 4 4;
+  opacity: 0.72;
+}
+#tree-svg .union-link {
+  stroke: var(--gold-ring);
+  stroke-width: 2.2;
+  fill: none;
+}
+#tree-svg .union-link.is-ended { stroke-dasharray: 5 4; opacity: 0.75; }
+
+/* Tapered organic botanical branches in Radial & Fan modes */
+#tree-svg .r-link { opacity: 0.80; }
+body.gen-light #tree-svg .r-link { opacity: 0.90; }
+#tree-svg .r-link.r-depth-1 { stroke-width: 6.4; opacity: 0.94; }
+#tree-svg .r-link.r-depth-2 { stroke-width: 4.1; opacity: 0.88; }
+#tree-svg .r-link.r-depth-3 { stroke-width: 2.5; opacity: 0.78; }
+#tree-svg .r-link.r-depth-4 { stroke-width: 1.7; opacity: 0.70; }
+#tree-svg .r-link.r-depth-5 { stroke-width: 1.25; opacity: 0.62; }
+
+/* Deceased branch: calm static white line with zero animation */
+#tree-svg .is-deceased-link,
+#tree-svg .s-trunk.is-deceased-link {
+  stroke: var(--deceased-line) !important;
+  animation: none !important;
+  opacity: 0.86;
+}
+#tree-svg .is-deceased-union {
+  stroke: var(--deceased-line) !important;
+  opacity: 0.62;
+}
+
+/* Living branch: smooth flowing light pulse moving parent -> child */
+#tree-svg .link-flow-pulse {
+  fill: none;
+  pointer-events: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: color-mix(in srgb, var(--pulse-color, #ffffff), #ffffff 68%);
+  stroke-dasharray: 16 48;
+  opacity: 0.92;
+  animation: livingBranchFlow 2.6s linear infinite;
+}
+#tree-svg .link-flow-pulse.r-depth-1 { stroke-width: 3.4; }
+#tree-svg .link-flow-pulse.r-depth-2 { stroke-width: 2.6; }
+#tree-svg .link-flow-pulse.r-depth-3 { stroke-width: 2.1; }
+#tree-svg .link-flow-pulse.r-depth-4 { stroke-width: 1.5; }
+#tree-svg .link-flow-pulse.r-depth-5 { stroke-width: 1.1; }
+#tree-svg .link-flow-pulse.s-pulse { stroke-width: 2.2; }
+#tree-svg .link-flow-pulse.is-dimmed { opacity: 0.06 !important; }
+
+@keyframes livingBranchFlow {
+  from { stroke-dashoffset: 64; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Elegant RIP memorial badges & halos */
+#tree-svg .r-gold-ring {
+  fill: none;
+  stroke: var(--gold-ring);
+  stroke-width: 2.1;
+  stroke-opacity: 0.72;
+  filter: drop-shadow(0 0 6px var(--gold-glow));
+  pointer-events: none;
+}
+#tree-svg .r-node.is-golden-heir.is-founder-son .r-founder-pill {
+  stroke: var(--gold-ring);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 14px var(--gold-glow));
+}
+#tree-svg .r-node.is-golden-heir .r-dot {
+  stroke: var(--gold-ring);
+  fill: color-mix(in srgb, var(--gold-ring) 28%, var(--card));
+}
+#tree-svg .r-node.is-golden-heir :is(.r-label-mid, .r-label-parent, .r-label) {
+  fill: #fde68a;
+  font-weight: 700;
+}
+body.gen-light #tree-svg .r-node.is-golden-heir :is(.r-label-mid, .r-label-parent, .r-label) {
+  fill: #92400e;
+}
+#tree-svg .r-daughter-chip {
+  cursor: pointer;
+  outline: none;
+}
+#tree-svg .r-daughter-tick {
+  fill: none;
+  stroke: rgba(244, 114, 182, 0.55);
+  stroke-width: 1.4;
+  stroke-dasharray: 2 3;
+  pointer-events: none;
+}
+#tree-svg .r-daughter-tick.is-deceased-link {
+  stroke: var(--deceased-line) !important;
+  stroke-dasharray: none;
+  opacity: 0.75;
+}
+#tree-svg .r-daughter-dot {
+  fill: rgba(244, 114, 182, 0.25);
+  stroke: #f472b6;
+  stroke-width: 1.6;
+}
+#tree-svg .r-daughter-chip.deceased .r-daughter-dot {
+  stroke: var(--rip-border);
+  fill: var(--rip-bg);
+}
+#tree-svg .r-daughter-label {
+  font: 550 9.5px system-ui, "Segoe UI", sans-serif;
+  fill: #fbcfe8;
+  paint-order: stroke;
+  stroke: var(--label-halo);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+body.gen-light #tree-svg .r-daughter-label {
+  fill: #9d174d;
+}
+#tree-svg .r-daughter-chip:is(:hover, :focus-visible) .r-daughter-dot {
+  fill: #f472b6;
+  stroke: var(--name);
+}
+#tree-svg .r-rip-ring {
+  fill: none;
+  stroke: var(--rip-halo);
+  stroke-width: 1.4;
+  pointer-events: none;
+}
+#tree-svg .rip-badge,
+#tree-svg .r-rip-badge {
+  pointer-events: none;
+}
+#tree-svg .rip-badge rect,
+#tree-svg .r-rip-badge rect {
+  fill: var(--rip-bg);
+  stroke: var(--rip-border);
+  stroke-width: 1;
+}
+#tree-svg .rip-badge text,
+#tree-svg .node .rip-badge text {
+  font: 700 8.5px Georgia, "Times New Roman", serif;
+  fill: var(--rip-text);
+  letter-spacing: 0.06em;
+}
+#tree-svg .r-rip-badge text {
+  font: 700 6.8px Georgia, "Times New Roman", serif;
+  fill: var(--rip-text);
+  letter-spacing: 0.04em;
+}
+
+#tree-svg .is-dimmed { opacity: 0.14 !important; }
+#tree-svg .r-link.is-dimmed,
+#tree-svg .s-link.is-dimmed { opacity: 0.08 !important; }
+
+/* Radial & Fan Nodes */
+#tree-svg .r-node {
+  --ring: color-mix(in srgb, var(--branch), var(--name) 16%);
+  outline: none;
+  cursor: pointer;
+  transition: opacity 0.22s ease;
+}
+#tree-svg .r-hit { fill: transparent; stroke: none; }
+#tree-svg .r-dot {
+  fill: var(--card);
+  stroke: var(--branch);
+  stroke-width: 2.5;
+  transition: r 0.18s ease, stroke-width 0.18s ease, fill 0.18s ease;
+}
+#tree-svg .r-node.is-subfounder .r-dot {
+  fill: color-mix(in srgb, var(--branch) 28%, var(--card));
+  stroke-width: 3.4;
+}
+#tree-svg .r-node.deceased .r-dot {
+  stroke: var(--rip-border);
+  fill: var(--rip-bg);
+  stroke-opacity: 0.92;
+}
+#tree-svg .r-node.deceased.is-founder-son .r-founder-pill {
+  stroke: var(--rip-border);
+  stroke-opacity: 0.85;
+}
+#tree-svg .node.deceased .person-surface {
+  stroke: var(--rip-border);
+  stroke-opacity: 0.72;
+}
+#tree-svg .r-node.is-spouse .r-dot,
+#tree-svg .r-node.is-coparent .r-dot {
+  stroke-dasharray: 3 2;
+}
+#tree-svg .r-node:is(:hover, :focus-visible) .r-dot {
+  fill: var(--branch);
+  stroke: var(--name);
+  stroke-width: 2.8;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--branch) 70%, transparent));
+}
+
+/* Patriarch Royal Medallion (Radial & Fan center) */
+#tree-svg .r-patriarch-halo-outer {
+  fill: none;
+  stroke: var(--gold-ring);
+  stroke-width: 1.4;
+  stroke-opacity: 0.28;
+  stroke-dasharray: 5 7;
+}
+#tree-svg .r-patriarch-halo {
+  fill: var(--gold-glow);
+  stroke: var(--gold-ring);
+  stroke-width: 1.8;
+  stroke-opacity: 0.55;
+}
+#tree-svg .r-patriarch-disk {
+  fill: var(--card-elev);
+  stroke: var(--gold-ring);
+  stroke-width: 3.6;
+  filter: drop-shadow(0 0 22px var(--gold-glow));
+}
+#tree-svg .r-node.is-patriarch:is(:hover, :focus-visible) .r-patriarch-disk {
+  stroke-width: 4.5;
+  filter: drop-shadow(0 0 30px color-mix(in srgb, var(--gold-ring) 60%, transparent));
+}
+#tree-svg .r-patriarch-name {
+  font: 800 18px system-ui, "Segoe UI", sans-serif;
+  fill: var(--name);
+  pointer-events: none;
+}
+#tree-svg .r-patriarch-dates {
+  font: 600 13px system-ui, "Segoe UI", sans-serif;
+  fill: var(--gold-ring);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Main Branch Founder Pills (horizontal upright badges around the center) */
+#tree-svg .r-founder-pill {
+  fill: var(--card-elev);
+  stroke: var(--branch);
+  stroke-width: 2.6;
+  filter: drop-shadow(0 6px 16px var(--line-shadow));
+  transition: stroke-width 0.18s ease, filter 0.18s ease;
+}
+#tree-svg .r-node.is-founder-son:is(:hover, :focus-visible) .r-founder-pill {
+  stroke-width: 3.4;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--branch) 52%, transparent));
+}
+#tree-svg .r-founder-dot { pointer-events: none; }
+#tree-svg .r-founder-label {
+  font: 700 16px system-ui, "Segoe UI", sans-serif;
+  fill: var(--name);
+  pointer-events: none;
+}
+#tree-svg .r-founder-year {
+  font: 600 12px system-ui, "Segoe UI", sans-serif;
+  fill: var(--date);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* Outward Auto-Flipped Radial Labels */
+#tree-svg .r-label,
+#tree-svg .r-label-mid,
+#tree-svg .r-label-parent {
+  fill: var(--name);
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--label-halo);
+  stroke-linejoin: round;
+  transition: opacity 0.2s ease, fill 0.18s ease;
+}
+#tree-svg .r-label {
+  font: 500 11px system-ui, "Segoe UI", sans-serif;
+  stroke-width: 3.2px;
+  fill: var(--surname);
+}
+#tree-svg .r-label-parent {
+  font: 650 12px system-ui, "Segoe UI", sans-serif;
+  stroke-width: 3.5px;
+  fill: var(--name);
+}
+#tree-svg .r-label-mid {
+  font: 700 13.5px system-ui, "Segoe UI", sans-serif;
+  stroke-width: 4px;
+  fill: var(--name);
+}
+#tree-svg .r-node:is(:hover, :focus-visible) :is(.r-label, .r-label-parent, .r-label-mid) {
+  fill: var(--name);
+  font-weight: 700;
+  opacity: 1 !important;
+}
+
+/* Soften outer leaf labels at very distant overview scale so whole chart reads as pure art */
+#tree-svg[data-layout-mode="radial"] #tree-viewport.radial-far .r-label,
+#tree-svg[data-layout-mode="fan"] #tree-viewport.radial-far .r-label {
+  opacity: 0.42;
+}
+#tree-svg[data-layout-mode="radial"] #tree-viewport.radial-far .r-node.is-highlighted .r-label,
+#tree-svg[data-layout-mode="fan"] #tree-viewport.radial-far .r-node.is-highlighted .r-label {
+  opacity: 0.92;
+}
+
+/* Descendant chart. A branch tint stays with the person through every generation. */
+#tree-svg .s-trunk {
+  fill: none;
+  stroke: color-mix(in srgb, var(--surname) 52%, var(--card));
+  stroke-width: 2;
+}
+#tree-svg[data-layout-mode="scheme"] .link.s-link {
+  stroke-width: 2.5 !important;
+}
+#tree-svg .node {
+  --ring: color-mix(in srgb, var(--branch), var(--name) 16%);
+  cursor: pointer;
+  outline: none;
+  transition: opacity .18s;
+}
+#tree-svg .person-surface {
+  fill: color-mix(in srgb, var(--branch) 6%, var(--card));
+  stroke: color-mix(in srgb, var(--branch) 58%, var(--card));
+  stroke-width: 1.4;
+  transition: fill .15s, stroke .15s;
+}
+#tree-svg .node.is-patriarch .person-surface {
+  stroke: var(--gold-ring);
+  stroke-width: 2;
+  fill: color-mix(in srgb, var(--gold-ring) 10%, var(--card));
+  filter: drop-shadow(0 6px 16px var(--line-shadow));
+}
+#tree-svg .node.is-golden-heir .person-surface {
+  stroke: var(--gold-ring);
+  stroke-width: 1.9;
+  fill: color-mix(in srgb, var(--gold-ring) 7%, var(--card));
+}
+#tree-svg .node.is-golden-heir .portrait {
+  stroke: var(--gold-ring);
+}
+#tree-svg .node:is(:hover, :focus-visible, .is-highlighted) .person-surface {
+  fill: color-mix(in srgb, var(--branch) 15%, var(--card));
+  stroke: var(--ring);
+  stroke-width: 2;
+}
+#tree-svg .node .portrait {
+  fill: color-mix(in srgb, var(--branch) 20%, var(--card));
+  stroke: var(--ring);
+  stroke-width: 1.7;
+}
+#tree-svg .node.is-spouse .portrait { stroke-dasharray: 5 3; }
+#tree-svg .node :is(text, image, .patriarch-badge) { pointer-events: none; }
+#tree-svg .node text {
+  font: 700 17px system-ui, "Segoe UI", sans-serif;
+  fill: var(--name);
+  stroke: none;
+  filter: none;
+}
+#tree-svg .node .family-name { font-size: 14px; font-weight: 500; fill: var(--surname); }
+#tree-svg .node .life-dates {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .03em;
+  font-weight: 500;
+  fill: var(--date);
+}
+#tree-svg .node .monogram { fill: var(--ring); font-size: 16px; }
+#tree-svg .node .scheme-generation {
+  fill: var(--date);
+  font-size: 11px;
+  font-weight: 500;
+}
+#tree-svg .tree-overview .node .scheme-generation { display: none; }
+body.gen-light #tree-svg .node .monogram { fill: var(--name); }
+#tree-svg .node.deceased image { filter: grayscale(.55); }
+#tree-svg .patriarch-badge rect { stroke: var(--gold-ring); fill: #f8d795; }
+#tree-svg .patriarch-badge .head-label { fill: #432b10; font-size: 12px; font-weight: 700; }
+#tree-svg .r-node.is-patriarch .patriarch-badge .head-label { font-size: 10.5px; }
+#tree-svg .patriarch-badge path { stroke: #62410c; fill: none; stroke-width: 1.6; stroke-linejoin: round; }
+#tree-svg .node:is(:hover, :focus-within) .rip-badge { opacity: 0.25; }
+#tree-svg .collapse-badge { cursor: pointer; outline: none; }
+#tree-svg .collapse-badge rect {
+  fill: color-mix(in srgb, var(--branch) 16%, var(--card));
+  stroke: var(--ring);
+  stroke-width: 1.4;
+}
+#tree-svg .collapse-badge path {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#tree-svg .collapse-badge .collapse-label {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#tree-svg .collapse-badge:is(:hover, :focus-visible) rect { fill: var(--branch); stroke: var(--name); }
+#tree-svg .collapse-badge:is(:hover, :focus-visible) path { stroke: #07131e; }
+#tree-svg .collapse-badge:is(:hover, :focus-visible) .collapse-label { fill: #07131e; }
+#tree-svg .person-quick-actions [role=button] rect { fill: var(--card); }
+#tree-svg .person-quick-actions [role=button]:hover rect { fill: currentColor; }
+#tree-svg .person-quick-actions [role=button]:hover path { stroke: var(--card); }
+
+/* Overview keeps cards attached to their links. Click any card to read it. */
+#tree-svg .tree-overview .node { cursor: zoom-in; }
+#tree-svg .tree-overview .node :is(.person-quick-actions,.collapse-badge) { display: none; }
+#tree-svg .tree-overview .person-surface { stroke-width: 4; }
+#tree-svg .tree-overview .s-link { stroke-width: 4; }
+#scheme-map {
+  position: fixed;
+  bottom: 74px;
+  right: 20px;
+  width: clamp(138px, 14vw, 200px);
+  height: auto;
+  z-index: 80;
+  cursor: crosshair;
+  touch-action: none;
+  background: rgba(9,24,37,.94);
+  border: 1px solid rgba(152,202,223,.28);
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(0,0,0,.2);
+}
+#scheme-map:focus-visible { outline: 2px solid #9bfce6; }
+@media (max-width: 980px) {
+  #scheme-map { bottom: 114px; width: 124px; }
+}
+
+/* Bottom-Center Layout Switcher Pill (Radial / Fan / Scheme + Expand Toggle) */
+#tree-layout-bar {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 84;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(9, 21, 33, 0.90);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 210, 224, 0.22);
+  box-shadow: 0 12px 32px rgba(2, 9, 19, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+body.gen-light #tree-layout-bar {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+}
+#tree-layout-bar button,
+#legend button,
+#tree-view-toggle,
+#lineage-filter-chip button {
+  appearance: none;
+  -webkit-appearance: none;
+  box-shadow: none !important;
+  transform: none !important;
+}
+#tree-layout-bar button::before,
+#tree-layout-bar button::after,
+#legend button::before,
+#legend button::after,
+#tree-view-toggle::before,
+#tree-view-toggle::after,
+#lineage-filter-chip button::before,
+#lineage-filter-chip button::after {
+  display: none !important;
+  content: none !important;
+}
+#tree-layout-bar button {
+  min-height: 36px;
+  border: 1px solid transparent;
+  background: transparent !important;
+  color: #b9d3df;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 15px;
+  border-radius: 999px;
+  font: 600 13px/1 system-ui, "Segoe UI", sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+body.gen-light #tree-layout-bar button { color: #334155; }
+#tree-layout-bar button:hover {
+  background: rgba(148, 210, 224, 0.10) !important;
+  color: #f4fafc;
+}
+body.gen-light #tree-layout-bar button:hover {
+  background: rgba(15, 23, 42, 0.06) !important;
+  color: #0f2336;
+}
+#tree-layout-bar button.is-active {
+  background: linear-gradient(135deg, rgba(85, 201, 165, 0.26), rgba(56, 189, 248, 0.18)) !important;
+  border-color: rgba(110, 231, 183, 0.54);
+  color: #ecfdf5;
+}
+body.gen-light #tree-layout-bar button.is-active {
+  background: rgba(15, 118, 110, 0.13) !important;
+  border-color: rgba(15, 118, 110, 0.42);
+  color: #0f3e3b;
+}
+#tree-layout-bar button[hidden] { display: none !important; }
+#tree-layout-bar #btn-expand-toggle:not([hidden]) {
+  margin-left: 3px;
+  border-left: 1px solid rgba(148, 210, 224, 0.22);
+  border-radius: 0 999px 999px 0;
+  padding-left: 14px;
+  color: #9ce8d2;
+}
+body.gen-light #tree-layout-bar #btn-expand-toggle:not([hidden]) {
+  border-left-color: rgba(15, 23, 42, 0.14);
+  color: #0f766e;
+}
+#tree-layout-bar button svg { flex: none; opacity: 0.9; }
+
+/* Bottom-Right Zoom / Fit Toggle (never collides with layout switcher) */
+#tree-view-toggle:not([hidden]) {
+  display: flex;
+  position: fixed;
+  bottom: 18px;
+  right: 20px;
+  left: auto;
+  transform: none;
+  z-index: 82;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(11, 26, 40, 0.90);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(132, 214, 224, 0.28);
+  color: #ecf7fa;
+  box-shadow: 0 8px 24px rgba(3, 9, 19, 0.34);
+  font: 600 12.5px system-ui, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+body.gen-light #tree-view-toggle:not([hidden]) {
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f2336;
+  border-color: rgba(15, 23, 42, 0.16);
+}
+#tree-view-toggle:not([hidden]) ~ #btn-full-tree { display: none; }
+#tree-view-toggle output {
+  color: #9ce8d2;
+  border-left: 1px solid rgba(181, 232, 239, 0.30);
+  padding-left: 9px;
+  font-variant-numeric: tabular-nums;
+}
+body.gen-light #tree-view-toggle output {
+  color: #0f766e;
+  border-left-color: rgba(15, 23, 42, 0.16);
+}
+#tree-view-toggle:not([hidden]):hover { border-color: #7aded1; }
+
+/* Left Family Branch Legend + Active Spotlight Highlight */
+#tree-container ~ #legend {
+  width: clamp(264px, 21vw, 310px);
+  padding: 10px 10px 10px 12px;
+  max-height: none;
+  overflow: hidden;
+  background: rgba(9, 21, 33, 0.90) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #eaf5fc;
+  border: 1px solid rgba(148, 210, 224, 0.22);
+  border-radius: 18px;
+  box-shadow: 0 14px 36px rgba(2, 9, 19, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color-scheme: dark;
+}
+body.gen-light #tree-container ~ #legend {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #0f2336;
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  color-scheme: light;
+}
+#legend #legend-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 6px 8px;
+  gap: 12px;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(148, 210, 224, 0.14) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: inherit;
+  font: 700 11.5px/1 system-ui, "Segoe UI", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0.86;
+}
+body.gen-light #legend #legend-toggle {
+  border-bottom-color: rgba(15, 23, 42, 0.10) !important;
+}
+#legend-toggle svg { flex: none; opacity: 0.8; }
+#legend-toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
+#tree-container ~ #legend:has(#legend-list[hidden]) { width: fit-content; padding: 7px 12px; }
+#tree-container ~ #legend:has(#legend-list[hidden]) #legend-toggle { border-bottom: 0 !important; padding: 2px 0; }
+#legend-list[hidden] { display: none; }
+#legend-list {
+  max-height: max(140px, calc(50vh - 54px));
+  margin-top: 8px;
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 208, 224, 0.30) transparent;
+}
+#legend-list::-webkit-scrollbar { width: 6px; }
+#legend-list::-webkit-scrollbar-track { background: transparent; }
+#legend-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 208, 224, 0.28);
+  border-radius: 999px;
+}
+#legend-list::-webkit-scrollbar-thumb:hover { background: rgba(148, 208, 224, 0.48); }
+body.gen-light #legend-list { scrollbar-color: rgba(15, 23, 42, 0.20) transparent; }
+body.gen-light #legend-list::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.20); }
+#legend .legend-item {
+  margin: 0;
+  padding: 8px 9px;
+  gap: 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 210, 224, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+body.gen-light #legend .legend-item {
+  border-color: rgba(15, 23, 42, 0.07);
+  background: rgba(15, 23, 42, 0.025);
+}
+#legend .legend-filter-btn {
+  flex: none;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #a9c5d3;
+  opacity: 0.78;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+body.gen-light #legend .legend-filter-btn {
+  background: rgba(15, 23, 42, 0.04) !important;
+  color: #475569;
+}
+#legend .legend-filter-btn:hover,
+#legend .legend-item.is-filtered .legend-filter-btn {
+  opacity: 1;
+  background: rgba(56, 189, 248, 0.22) !important;
+  border-color: rgba(56, 189, 248, 0.62);
+  color: #e0f2fe;
+}
+body.gen-light #legend .legend-item.is-filtered .legend-filter-btn {
+  color: #0369a1;
+}
+#legend .legend-item.is-filtered {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.58);
+}
+body.gen-light #legend .legend-item.is-filtered {
+  background: rgba(2, 132, 199, 0.10);
+  border-color: rgba(2, 132, 199, 0.45);
+}
+#lineage-filter-chip {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 88;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px 7px 14px;
+  border-radius: 999px;
+  background: rgba(11, 26, 40, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.52);
+  color: #edf7fb;
+  font: 600 12.5px/1.2 system-ui, "Segoe UI", "Noto Sans Armenian", sans-serif;
+  box-shadow: 0 10px 26px rgba(2, 10, 24, 0.36);
+  max-width: calc(100vw - 140px);
+}
+#lineage-filter-chip[hidden] { display: none !important; }
+body.gen-light #lineage-filter-chip {
+  background: rgba(255, 255, 255, 0.95);
+  color: #0f2336;
+  border-color: rgba(2, 132, 199, 0.45);
+}
+#lineage-filter-chip .lfc-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+#lineage-filter-chip .lfc-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#lineage-filter-chip .lfc-clear {
+  flex: none;
+  min-height: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(148, 208, 224, 0.32);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  border-radius: 999px;
+  padding: 0 11px;
+  font: 600 12px/1 system-ui, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+#lineage-filter-chip .lfc-clear:hover {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(56, 189, 248, 0.6);
+}
+body.gen-light #lineage-filter-chip .lfc-clear {
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.16);
+}
+#legend .legend-item + .legend-item { margin-top: 4px; }
+#legend .legend-item:hover { border-color: rgba(101, 204, 173, 0.55); }
+#legend .legend-item.is-active {
+  background: rgba(85, 201, 165, 0.18);
+  border-color: rgba(110, 231, 183, 0.72);
+  box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.25);
+}
+body.gen-light #legend .legend-item.is-active {
+  background: rgba(15, 118, 110, 0.12);
+  border-color: rgba(15, 118, 110, 0.65);
+}
+#legend .legend-left { gap: 7px; flex: 1; min-width: 0; }
+#legend .dot { flex: none; width: 10px; height: 10px; box-shadow: 0 0 8px rgba(255, 255, 255, 0.18); }
+#legend .clan-name { font: 600 13px/1.4 system-ui, "Segoe UI", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#legend .legend-right { flex: none; font-variant-numeric: tabular-nums; display: grid; text-align: right; gap: 1px; }
+#legend .legend-sub-mf { font-size: 10.5px; opacity: 0.72; }
+
+@media (max-width: 820px) {
+  #tree-layout-bar {
+    bottom: 12px;
+    padding: 4px;
+    gap: 2px;
+  }
+  #tree-layout-bar button { padding: 7px 10px; font-size: 12px; }
+  #tree-view-toggle:not([hidden]) {
+    bottom: 62px;
+    right: 14px;
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.anim-off) #tree-svg .link { animation: tree-link-in 0.4s ease-out; }
+  @keyframes tree-link-in { from { opacity: 0.16; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tree-svg .link-flow-pulse { display: none !important; }
+}
+html.anim-off #tree-svg .link-flow-pulse { display: none !important; }
+
+/* Right-click node context menu (Radial / Fan / Scheme) */
+.person-ctx-menu {
+  position: fixed;
+  z-index: 4800 !important;
+  min-width: 214px;
+  max-width: min(280px, calc(100vw - 20px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 12px;
+  background: rgba(9, 21, 33, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(148, 210, 224, 0.24);
+  box-shadow: 0 18px 44px rgba(2, 9, 19, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #eaf5fc;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.person-ctx-menu[hidden] { display: none !important; }
+body.gen-light .person-ctx-menu {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+  color: #0f2336;
+}
+.person-ctx-menu .ctx-header {
+  padding: 5px 9px 6px;
+  margin-bottom: 1px;
+  border-bottom: 1px solid rgba(148, 210, 224, 0.14);
+}
+body.gen-light .person-ctx-menu .ctx-header {
+  border-bottom-color: rgba(15, 23, 42, 0.10);
+}
+.person-ctx-menu .ctx-name {
+  font: 700 13px/1.25 system-ui, "Segoe UI", "Noto Sans Armenian", sans-serif;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.person-ctx-menu .ctx-sub {
+  margin-top: 1px;
+  font: 500 11px/1.2 system-ui, "Segoe UI", "Noto Sans Armenian", sans-serif;
+  color: #9ec0cf;
+}
+body.gen-light .person-ctx-menu .ctx-sub { color: #526c82; }
+.person-ctx-menu .ctx-sep {
+  height: 1px;
+  margin: 3px 6px;
+  background: rgba(148, 210, 224, 0.12);
+}
+body.gen-light .person-ctx-menu .ctx-sep { background: rgba(15, 23, 42, 0.09); }
+.person-ctx-menu button.ctx-item {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: 29px !important;
+  height: 29px;
+  padding: 0 9px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  color: inherit;
+  font: 550 12.5px/1 system-ui, "Segoe UI", "Noto Sans Armenian", sans-serif;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+  transition: background 0.13s ease, color 0.13s ease;
+}
+.person-ctx-menu button.ctx-item::before,
+.person-ctx-menu button.ctx-item::after {
+  display: none !important;
+  content: none !important;
+}
+.person-ctx-menu button.ctx-item:hover:not(:disabled),
+.person-ctx-menu button.ctx-item:focus-visible:not(:disabled) {
+  background: rgba(85, 201, 165, 0.18) !important;
+  color: #ecfdf5;
+  outline: none;
+}
+body.gen-light .person-ctx-menu button.ctx-item:hover:not(:disabled),
+body.gen-light .person-ctx-menu button.ctx-item:focus-visible:not(:disabled) {
+  background: rgba(15, 118, 110, 0.10) !important;
+  color: #0f3e3b;
+}
+.person-ctx-menu button.ctx-item.is-danger { color: #fca5a5; }
+body.gen-light .person-ctx-menu button.ctx-item.is-danger { color: #b91c1c; }
+.person-ctx-menu button.ctx-item.is-danger:hover:not(:disabled),
+.person-ctx-menu button.ctx-item.is-danger:focus-visible:not(:disabled) {
+  background: rgba(239, 68, 68, 0.20) !important;
+  color: #fecaca;
+}
+body.gen-light .person-ctx-menu button.ctx-item.is-danger:hover:not(:disabled),
+body.gen-light .person-ctx-menu button.ctx-item.is-danger:focus-visible:not(:disabled) {
+  background: rgba(220, 38, 38, 0.11) !important;
+  color: #991b1b;
+}
+.person-ctx-menu button.ctx-item:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
