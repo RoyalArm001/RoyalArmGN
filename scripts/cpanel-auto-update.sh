@@ -129,7 +129,7 @@ if [[ "$LOCK_BEFORE" != "$LOCK_AFTER" || ! -d "$APP_DIR/node_modules" ]]; then
 fi
 
 echo "[$(date -u +%FT%TZ)] Running production build..."
-npm run build || rollback
+GOMAXPROCS=1 CPANEL_SKIP_TYPECHECK=1 npm run build || rollback
 
 # 5. Record deployed release, clear preparing banner & trigger clean Passenger restart
 echo "$TARGET_REF" > "$DEPLOYED_TAG_FILE"

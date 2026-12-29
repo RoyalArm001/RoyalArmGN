@@ -7,6 +7,11 @@ const nextConfig = {
     cpus: 1,
     workerThreads: false,
   },
+  // TypeScript 7 (Go) spawns 35+ OS threads which hits CloudLinux nproc limits on cPanel.
+  // Run full type-check in CI/local dev (`npx tsc --noEmit`), and skip only when building on cPanel.
+  typescript: {
+    ignoreBuildErrors: process.env.CPANEL_SKIP_TYPECHECK === "1",
+  },
   allowedDevOrigins: [
     "gen.royalarm.uk",
     "localhost",
