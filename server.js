@@ -6,7 +6,7 @@ const next = require("next");
 
 function loadEnvFile(filename, overrideExisting) {
   const full = path.join(__dirname, filename);
-  if (!fs.existsSync(full)) return;
+  if (!fs.existsSync(full)) return false;
   const lines = fs.readFileSync(full, "utf8").split(/\r?\n/);
   for (const raw of lines) {
     const line = raw.trim();
@@ -23,11 +23,16 @@ function loadEnvFile(filename, overrideExisting) {
       process.env[key] = val;
     }
   }
+  return true;
 }
 
 // Load cPanel .env first, then optional .env.local overrides (never wipe real shell vars)
-loadEnvFile(".env", false);
-loadEnvFile(".env.local", false);
+const loadedEnvFiles = [];
+if (loadEnvFile(".env", false)) loadedEnvFiles.push(".env");
+if (loadEnvFile(".env.local", false)) loadedEnvFiles.push(".env.local");
+
+const WATCHED_DB_ENV_KEYS = ["DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD"];
+const dbEnvBeforePrepare = Object.fromEntries(WATCHED_DB_ENV_KEYS.map((k) => [k, process.env[k]]));
 
 for (const dir of ["data", "tmp", "logs", "backups"]) {
   try {
@@ -43,6 +48,11 @@ const handle = app.getRequestHandler();
 app
   .prepare()
   .then(() => {
+    const mutatedDbKeys = WATCHED_DB_ENV_KEYS.filter((k) => process.env[k] !== dbEnvBeforePrepare[k]);
+    for (const k of WATCHED_DB_ENV_KEYS) delete dbEnvBeforePrepare[k];
+    console.log(
+      `[RoyalArm GEN] stage=next_prepare env_files=${loadedEnvFiles.length ? loadedEnvFiles.join(",") : "none"} db_env_mutated=${mutatedDbKeys.length ? mutatedDbKeys.join(",") : "none"}`,
+    );
     const mode = process.env.DB_NAME && process.env.DB_USER && process.env.DB_PASSWORD
       ? `mysql-direct (${process.env.DB_HOST || "localhost"}:${process.env.DB_PORT || 3306}/${process.env.DB_NAME})`
       : (process.env.MAIN_DB_API_URL ? "https-bridge" : "UNCONFIGURED");

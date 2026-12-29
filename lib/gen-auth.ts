@@ -1,6 +1,6 @@
 import { createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextResponse } from "next/server";
-import { callMainDb } from "./main-db";
+import { callMainDb, formatSafeErrorDiag } from "./main-db";
 import { checkMemoryRateLimit } from "./security";
 
 export const GEN_SESSION_COOKIE = "royalarm_gen_session";
@@ -191,8 +191,9 @@ export async function checkGenRateLimit(
       windowSec,
     });
     return Number(res.attempts ?? 1) <= maxAttempts;
-  } catch {
+  } catch (err) {
     // Still subject to the in-process limit above when the bridge is offline.
+    console.error(`[gen/rate-limit] stage=rate_limit_check ok=false ${formatSafeErrorDiag(err)}`);
     return true;
   }
 }

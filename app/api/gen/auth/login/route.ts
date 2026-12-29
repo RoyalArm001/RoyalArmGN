@@ -7,7 +7,7 @@ import {
   verifyGenPassword,
 } from "../../../../../lib/gen-auth";
 import { authenticateCollaborator, publicCollaboratorUser } from "../../../../../lib/gen-collaborators";
-import { callMainDb, isMainDbConfigured } from "../../../../../lib/main-db";
+import { callMainDb, formatSafeErrorDiag, isMainDbConfigured } from "../../../../../lib/main-db";
 import { verifySameOriginMutation } from "../../../../../lib/security";
 
 export const runtime = "nodejs";
@@ -18,6 +18,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Անթույլատրելի հարցման աղբյուր։" }, { status: 403 });
   }
   if (!isMainDbConfigured()) {
+    console.error("[gen/login] stage=config_check ok=false response_status=503 configured=false");
     return NextResponse.json(
       { ok: false, error: "Հիմնական բազան դեռ կարգավորված չէ սերվերում (MAIN_DB_API_URL / MAIN_DB_API_TOKEN)։" },
       { status: 503 },
@@ -47,14 +48,17 @@ export async function POST(request: Request) {
     );
   }
 
+  let stage = "find_user";
   try {
     const found = await callMainDb("genealogy.find_user", { identifier });
     const row = found.user as Record<string, unknown> | null;
     if (!row) {
+      stage = "authenticate_collaborator";
       const collabAuth = await authenticateCollaborator(callMainDb, identifier, password);
       if (!collabAuth) {
         return NextResponse.json({ ok: false, error: "Սխալ օգտանուն կամ գաղտնաբառ։" }, { status: 401 });
       }
+      stage = "attach_collaborator_cookie";
       const res = NextResponse.json({
         ok: true,
         user: publicCollaboratorUser(collabAuth),
@@ -71,13 +75,16 @@ export async function POST(request: Request) {
     if (Number(row.disabled) === 1) {
       return NextResponse.json({ ok: false, error: "Սխալ տվյալներ կամ արգելափակված հաշիվ։" }, { status: 401 });
     }
+    stage = "verify_password";
     if (!(await verifyGenPassword(password, String(row.salt || ""), String(row.hash || "")))) {
       return NextResponse.json({ ok: false, error: "Սխալ օգտանուն կամ գաղտնաբառ։" }, { status: 401 });
     }
 
     const userId = String(row.id);
+    stage = "login_touch";
     await callMainDb("genealogy.login_touch", { id: userId, now: Date.now() });
 
+    stage = "attach_session_cookie";
     const res = NextResponse.json({
       ok: true,
       user: publicGenUser(row),
@@ -87,10 +94,11 @@ export async function POST(request: Request) {
   } catch (err) {
     const status = (err as { status?: number })?.status;
     const isTransient = typeof status === "number" && (status === 429 || status >= 500);
-    console.error("[gen/login]", err instanceof Error ? err.name : "Error", status ?? "");
+    const responseStatus = isTransient ? 503 : 500;
+    console.error(`[gen/login] stage=${stage} ok=false response_status=${responseStatus} ${formatSafeErrorDiag(err)}`);
     return NextResponse.json(
       { ok: false, error: isTransient ? "Տվյալների բազան ժամանակավորապես ծանրաբեռնված է։ Փորձեք մի քանի վայրկյանից։" : "Մուտքի սխալ։ Փորձեք կրկին։" },
-      { status: isTransient ? 503 : 500 },
+      { status: responseStatus },
     );
   }
 }
