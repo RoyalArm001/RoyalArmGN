@@ -125,7 +125,7 @@ git checkout --force "$TARGET_COMMIT" || rollback
 LOCK_AFTER="$(sha256sum "$APP_DIR/package-lock.json" 2>/dev/null | awk '{print $1}' || true)"
 if [[ "$LOCK_BEFORE" != "$LOCK_AFTER" || ! -d "$APP_DIR/node_modules" ]]; then
   echo "[$(date -u +%FT%TZ)] Installing dependencies (package-lock changed)..."
-  npm ci --prefer-offline --no-audit --no-fund || rollback
+  npm ci --include=dev --prefer-offline --no-audit --no-fund || rollback
 fi
 
 echo "[$(date -u +%FT%TZ)] Running production build..."

@@ -2,6 +2,11 @@
 const nextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ["mysql2"],
+  // Keep build workers low for shared cPanel / CloudLinux LVE process & RAM limits
+  experimental: {
+    cpus: 1,
+    workerThreads: false,
+  },
   allowedDevOrigins: [
     "gen.royalarm.uk",
     "localhost",
