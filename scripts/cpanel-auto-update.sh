@@ -9,16 +9,21 @@ cd "$APP_DIR"
 
 mkdir -p "$APP_DIR/data" "$APP_DIR/tmp" "$APP_DIR/logs" "$APP_DIR/backups"
 
-# Load optional env vars safely (never print secrets)
-if [[ -f "$APP_DIR/.env.local" ]]; then
+# Load optional env vars safely from .env and .env.local (never print secrets)
+load_env() {
+  local f="$1"
+  [[ -f "$f" ]] || return 0
   while IFS='=' read -r k v; do
     [[ -z "$k" || "$k" =~ ^# ]] && continue
     v="${v%$'\r'}"
     v="${v%\"}"
     v="${v#\"}"
     export "$k=$v"
-  done < "$APP_DIR/.env.local"
-fi
+  done < "$f"
+}
+load_env "$APP_DIR/.env"
+load_env "$APP_DIR/.env.local"
+GEN_APP_URL="${GEN_APP_URL:-${APP_URL:-}}"
 
 WAIT_SEC="${GEN_UPDATE_WAIT_SEC:-30}"
 NOTICE_FILE="$APP_DIR/data/update-notice.json"

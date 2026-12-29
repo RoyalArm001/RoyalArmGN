@@ -654,6 +654,7 @@ export function validateAndNormalizeTree(
 function resetKey(): Buffer {
   const base =
     process.env.GEN_SESSION_SECRET?.trim() ||
+    process.env.SESSION_SECRET?.trim() ||
     process.env.ROYALARM_IT_SESSION_SECRET?.trim() ||
     process.env.MAIN_DB_API_TOKEN?.trim() ||
     "gen-reset-fallback";

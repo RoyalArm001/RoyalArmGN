@@ -1,49 +1,48 @@
 # cPanel Setup & 30s Auto-Update Guide (`RoyalArmGN`)
 
-Այս ուղեցույցը բացատրում է՝ ինչպես միացնել `https://github.com/RoyalArm001/RoyalArmGN`-ը **cPanel**-ին՝ **ավտոմատ թարմացմամբ, 30-վայրկյանանոց զգուշացմամբ և տվյալների պահպանմամբ**։
+Այս ուղեցույցով **RoyalArm GEN**-ը աշխատում է անմիջապես նույն cPanel սերվերում՝ **ուղիղ MySQL կապով (`localhost:3306`, առանց `bridge.php`-ի)**, **30-վայրկյանանոց զգուշացմամբ** և ավտոմատ Git թարմացմամբ։
 
-## 1. Նախապատրաստում cPanel-ում
-1. Բացեք **Git™ Version Control** կամ SSH-ով clone արեք․
-   ```bash
-   git clone https://github.com/RoyalArm001/RoyalArmGN.git ~/royalarm-gen
-   cd ~/royalarm-gen
-   chmod +x scripts/tag.sh scripts/cpanel-auto-update.sh
-   ```
-2. **Setup Node.js App** բաժնում ստեղծեք ծրագիր․
-   - **Node.js version:** `22` կամ ավելի նոր
-   - **Application mode:** `Production`
-   - **Application root:** `royalarm-gen`
-   - **Application startup file:** `server.js`
-3. Ստեղծեք `~/royalarm-gen/.env.local` (տե՛ս `.env.example`)․
-   - `MAIN_DB_API_URL=https://db.royalarm.uk/bridge.php`
-   - `MAIN_DB_API_TOKEN=...`
-   - `GEN_SESSION_SECRET=...` (առնվազն 32 պատահական նիշ)
-   - `GEN_UPDATE_TOKEN=...` (ըստ ցանկության՝ HTTP ծանուցման համար)
-   - `GEN_APP_URL=https://gen.royalarm.uk`
-4. Առաջին անգամ կատարեք․
-   ```bash
-   npm ci --no-audit --no-fund
-   npm run build
-   git tag -l 'v*' --sort=-v:refname | head -n1 > .last-deployed-tag
-   ```
-5. Համակարգում թարմացրեք `database/mysql/bridge.php`-ն (ավելացված է `rate_limits` 1% մաքրում և ինդեքսային `find_user`)։
+## 1. `.env` կարգավորում cPanel-ում
+Տեղադրեք `.env` ֆայլը հավելվածի արմատում (լրացնելով ձեր իրական `DB_PASSWORD` և `SESSION_SECRET`-ը)․
+```env
+NODE_ENV=production
+APP_URL=https://gen.royalarm.uk
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=mdvovqwqjkwglcdq_Database001
+DB_USER=mdvovqwqjkwglcdq_Database001
+DB_PASSWORD=ՁԵՐ_ԲԱԶԱՅԻ_ԳԱՂՏՆԱԲԱՌԸ
+SESSION_SECRET=openssl_rand_hex_32_արժեք
+```
+- `SESSION_SECRET` ստեղծեք cPanel Terminal-ում՝ `openssl rand -hex 32`։
+- Բոլոր 4 աղյուսակները (`genealogy_users`, `genealogy_trees`, `rate_limits`, `app_settings`) **ստեղծվում են ավտոմատ** առաջին հարցման ժամանակ։
 
-## 2. Ավտոմատ Git թարմացում (Cron Job)
-cPanel → **Cron Jobs** → ավելացրեք ամեն րոպե ստուգում (փոխարինեք `USER`-ը ձեր cPanel օգտանունով)․
+## 2. Setup Node.js App (cPanel)
+- **Node.js version:** `22` կամ ավելի նոր
+- **Application mode:** `Production`
+- **Application root:** ձեր Git repo-ի թղթապանակը (օր․ `repositories/RoyalArmGN`)
+- **Application startup file:** `server.js`
+
+Առաջին անգամ Terminal-ում․
+```bash
+npm ci --no-audit --no-fund
+npm run build
+git tag -l 'v*' --sort=-v:refname | head -n1 > .last-deployed-tag
+chmod +x scripts/tag.sh scripts/cpanel-auto-update.sh
+```
+Հետո cPanel-ում սեղմեք **Restart**։
+
+## 3. Ավտոմատ Git թարմացում (Cron Job)
+cPanel → **Cron Jobs** (փոխարինեք path-ը ձեր իրական repo path-ով)․
 ```cron
-* * * * * flock -n /tmp/royalarm-gen-update.lock bash /home/USER/royalarm-gen/scripts/cpanel-auto-update.sh >> /home/USER/royalarm-gen/logs/update.log 2>&1
+* * * * * flock -n /tmp/royalarm-gen-update.lock bash /home/mdvovqwqjkwglcdq/repositories/RoyalArmGN/scripts/cpanel-auto-update.sh >> /home/mdvovqwqjkwglcdq/repositories/RoyalArmGN/logs/update.log 2>&1
 ```
 
-## 3. Ինչպես է աշխատում թողարկումը (`tag.sh`)
-Երբ ցանկանում եք թարմացում ուղարկել cPanel․
+## 4. Նոր տարբերակի թողարկում (`tag.sh`)
 ```bash
 ./scripts/tag.sh
-# կամ կոնկրետ տարբերակով․
-./scripts/tag.sh v11.0.1
 ```
-Աշխատանքի հերթականությունը․
-1. `tag.sh`-ը նախ անցկացնում է `npm test`, ապա ստեղծում նոր tag և push անում GitHub։
-2. cPanel cron-ը հայտնաբերում է նոր tag-ը և գրում `data/update-notice.json` (`0` DB հարցում)։
-3. Բոլոր բացված user-ների մոտ անմիջապես հայտնվում է **30 վայրկյանանոց հետհաշվարկ**, իսկ `update-watch.js`-ը ավտոմատ պահպանում է չպահպանված տվյալները (`FTGenSync.pushNow()`)։
-4. Սերվերը պահպանում է հին `.next`-ը `backups/rollback-*`-ում, կառուցում նոր տարբերակը (սխալի դեպքում **ավտոմատ rollback**), մաքրում notice-ը և դիպչում `tmp/restart.txt`-ին։
-5. Passenger-ը վերագործարկում է կայքը, իսկ user-ների բրաուզերները տեսնում են նոր `buildId`-ն ու հարթ թարմացվում։
+1. `tag.sh`-ը ստուգում է `npm test`, ստեղծում նոր tag (`v11.0.2`…) և push անում GitHub։
+2. cPanel cron-ը տեսնում է նոր tag-ը և բոլոր user-ներին ցույց տալիս **30-վայրկյանանոց հետհաշվարկ** (`data/update-notice.json`, `0` DB հարցում)։
+3. User-ների բրաուզերները ավտոմատ պահպանում են չպահպանված փոփոխությունները (`FTGenSync.pushNow()`)։
+4. Սերվերը backup է անում `.next`-ը, build անում նոր տարբերակը (սխալի դեպքում **ավտոմատ rollback**) և restart անում `tmp/restart.txt`-ով։

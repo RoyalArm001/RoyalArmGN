@@ -19,6 +19,7 @@ const fallbackSecret = randomBytes(32).toString("hex");
 function deriveSigningKey(): Buffer {
   const base =
     process.env.GEN_SESSION_SECRET?.trim() ||
+    process.env.SESSION_SECRET?.trim() ||
     process.env.MAIN_DB_API_TOKEN?.trim() ||
     process.env.ROYALARM_IT_SESSION_SECRET?.trim() ||
     fallbackSecret;
