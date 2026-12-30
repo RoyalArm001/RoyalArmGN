@@ -9,6 +9,26 @@ cd "$APP_DIR"
 
 mkdir -p "$APP_DIR/data" "$APP_DIR/tmp" "$APP_DIR/logs" "$APP_DIR/backups"
 
+# Ensure Node.js & npm (including CloudLinux cPanel nodevenv) are on PATH in cron
+if ! command -v npm >/dev/null 2>&1 || ! command -v node >/dev/null 2>&1; then
+  for bin_dir in \
+    "$HOME"/nodevenv/*/22/bin \
+    "$HOME"/nodevenv/*/*/22/bin \
+    /opt/alt/alt-nodejs22/root/usr/bin \
+    "$HOME"/nodevenv/*/bin \
+    "$HOME"/nodevenv/*/*/bin \
+    "$HOME"/nodevenv/*/*/*/bin \
+    /opt/alt/alt-nodejs*/root/usr/bin \
+    "$HOME"/.nvm/versions/node/*/bin \
+    /usr/local/bin; do
+    if [[ -x "$bin_dir/node" && -x "$bin_dir/npm" ]]; then
+      PATH="$bin_dir:$PATH"
+      export PATH
+      break
+    fi
+  done
+fi
+
 # Load optional env vars safely from .env and .env.local (never print secrets)
 load_env() {
   local f="$1"
@@ -71,7 +91,10 @@ clear_notice() {
 }
 
 # Fetch latest commits and release tags from GitHub
-git fetch origin "$BRANCH" --tags --prune >/dev/null 2>&1
+if ! git fetch --force origin "$BRANCH" --tags --prune >/dev/null 2>&1; then
+  echo "[$(date -u +%FT%TZ)] WARN: git fetch failed; skipping update check."
+  exit 0
+fi
 
 LATEST_TAG="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1 || true)"
 if [[ -n "$LATEST_TAG" ]]; then
@@ -82,7 +105,8 @@ fi
 
 CURRENT_TAG="$(cat "$DEPLOYED_TAG_FILE" 2>/dev/null || true)"
 CURRENT_COMMIT="$(git rev-parse HEAD)"
-TARGET_COMMIT="$(git rev-parse "$TARGET_REF")"
+# Dereference annotated tags to their underlying commit SHA (otherwise rev-parse returns the tag object SHA)
+TARGET_COMMIT="$(git rev-parse "${TARGET_REF}^{commit}")"
 
 if [[ "$CURRENT_COMMIT" == "$TARGET_COMMIT" && "$CURRENT_TAG" == "$TARGET_REF" ]]; then
   exit 0

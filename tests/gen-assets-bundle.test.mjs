@@ -141,3 +141,9 @@ test("next.config.mjs configures immutable caching for dist bundles and no-store
   assert.ok(dataRule, "Missing /gen/assets/data/:path* header rule");
   assert.match(dataRule.headers.find((h) => h.key === "Cache-Control")?.value || "", /no-store/);
 });
+
+test("cpanel-auto-update.sh dereferences annotated tags and resolves cPanel nodevenv PATH", () => {
+  const sh = readFileSync(path.join(ROOT, "scripts", "cpanel-auto-update.sh"), "utf8");
+  assert.match(sh, /\$\{TARGET_REF\}\^\{commit\}/);
+  assert.match(sh, /nodevenv/);
+});
