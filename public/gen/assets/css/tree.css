@@ -101,7 +101,6 @@ body.gen-light #tree-svg .gen-zone-7 { fill: rgba(100, 116, 139, 0.048); }
   fill: var(--wedge-color, #55C9A5);
   stroke: rgba(255, 255, 255, 0.08);
   stroke-width: 0.8;
-  transition: opacity 0.22s ease;
 }
 body.gen-light #tree-svg .fan-wedge {
   stroke: rgba(15, 35, 54, 0.09);

@@ -170,7 +170,8 @@
 
     function apply(moving = false) {
       hideReader();
-      camera.commit(tx, ty, scale);
+      if (moving && (currentLayout() === "radial" || isFan())) camera.preview(tx, ty, scale);
+      else camera.commit(tx, ty, scale);
       viewport.classList.toggle("tree-overview", isOverview());
       viewport.classList.toggle("radial-far", isFan() && scale < 0.30);
       drawMap();

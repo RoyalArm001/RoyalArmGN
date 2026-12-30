@@ -68,14 +68,15 @@ test("GEN camera batches movement, composes from the committed origin and cancel
   assert.equal(commits, 2);
 });
 
-test("desktop and mobile tree zoom commit crisp vector transforms without CSS scaling the SVG layer", () => {
+test("desktop and mobile tree/fan zoom use GPU preview during gestures and keep link tapering", () => {
   const treeViewCss = readFileSync(new URL("../public/gen/assets/css/tree-view.css", import.meta.url), "utf8");
   const interactionJs = readFileSync(new URL("../public/gen/assets/js/interaction.js", import.meta.url), "utf8");
   const mobileJs = readFileSync(new URL("../public/gen/assets/js/mobile.app.js", import.meta.url), "utf8");
   const overridesCss = readFileSync(new URL("../public/gen/assets/css/overrides.css", import.meta.url), "utf8");
-  assert.doesNotMatch(treeViewCss, /will-change\s*:\s*transform/);
-  assert.doesNotMatch(interactionJs, /camera\.preview\s*\(/);
-  assert.doesNotMatch(mobileJs, /radialCamera\.preview/);
+  assert.match(treeViewCss, /will-change\s*:\s*transform/);
+  assert.match(treeViewCss, /data-layout-mode="fan"/);
+  assert.match(interactionJs, /camera\.preview\s*\(/);
+  assert.match(mobileJs, /radialCamera\.preview/);
   assert.doesNotMatch(overridesCss, /^\s*\.link\s*\{\s*stroke-width\s*:/m);
 });
 

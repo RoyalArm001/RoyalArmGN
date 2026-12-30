@@ -1597,7 +1597,8 @@ document.addEventListener('click', (e)=>{
     const vp = $('#mRadialViewport');
     if(!vp) return;
     radialCamera ??= window.FTTreeView.camera(vp, applyRadialView);
-    radialCamera.commit(RVIEW.x, RVIEW.y, RVIEW.scale);
+    const transform = moving ? radialCamera.preview : radialCamera.commit;
+    transform(RVIEW.x, RVIEW.y, RVIEW.scale);
     const pct = $('#mZoomPct');
     const label = Math.max(1, Math.round(RVIEW.scale * 100)) + '%';
     if(pct && pct.textContent !== label) pct.textContent = label;
