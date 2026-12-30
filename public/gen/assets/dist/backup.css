@@ -1,0 +1,553 @@
+/* === css/base.css === */
+:root{
+  /* Darker, higher-contrast palette (less "white" background).
+     Tree colors are NOT changed (only app UI surfaces).
+  */
+  --bg1:#0b1e3a;   /* deep navy */
+  --bg2:#0f3c3f;   /* deep teal */
+  --bg3:#3a1b3a;   /* deep violet */
+  --bg4:#3a1c22;   /* deep rose */
+
+  --panel: rgba(16, 18, 34, .62);
+  --border: rgba(255,255,255,.22);
+  --text: rgba(255,255,255,.94);
+  --muted: rgba(255,255,255,.78);
+  --gold: #22d3ee; /* main accent */
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+  color:var(--text);
+  overflow:hidden;
+  /* base (static) fallback; animated bg is applied by anim.effects.css */
+  background: #0b1020;
+}
+.hidden{display:none !important}
+a{color:var(--gold); text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* === css/ui.css === */
+#title-banner{
+  position:fixed; left:18px; top:18px; z-index:90;
+  background: var(--panel);
+  border:2px solid var(--border);
+  border-radius:14px;
+  padding:12px 14px;
+  box-shadow:0 12px 36px rgba(0,0,0,.5);
+}
+#title-banner .title{font-weight:900; color:var(--gold); font-size:18px;}
+#title-banner .subtitle{font-size:12px; color:var(--muted); margin-top:4px;}
+
+#legend{
+  position:fixed; left:18px; bottom:18px; z-index:80;
+  width:320px; max-height:40vh; overflow:auto;
+  background: var(--panel);
+  border:2px solid var(--border);
+  border-radius:14px;
+  padding:10px;
+  box-shadow:0 12px 36px rgba(0,0,0,.5);
+}
+.legend-item{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:10px; padding:10px 10px;
+  border:1px solid rgba(255,255,255,.12);
+  background: rgba(255,255,255,.07);
+  border-radius:12px; margin-bottom:8px;
+}
+.legend-left{display:flex; align-items:center; gap:10px; min-width:0;}
+.dot{width:10px; height:10px; border-radius:999px; box-shadow:0 0 16px rgba(255,255,255,.12);}
+#legend-note{font-size:12px; color:var(--muted); padding:4px 2px;}
+
+#controls{
+  position:fixed; right:18px; bottom:18px; z-index:85;
+  display:flex; gap:10px; opacity:.85;
+}
+#controls:hover{opacity:1;}
+#controls button{
+  height:42px; padding:0 14px;
+  border-radius:12px;
+  border:2px solid var(--border);
+  background: rgba(255,255,255,.08);
+  color:var(--text);
+  cursor:pointer;
+  box-shadow:0 12px 32px rgba(0,0,0,.45);
+}
+#controls button:hover{background: rgba(255,255,255,.12);}
+
+#panel{
+  position:fixed; right:18px; top:18px; z-index:88;
+  width:360px;
+  background: var(--panel);
+  border:2px solid var(--border);
+  border-radius:14px;
+  padding:12px;
+  box-shadow:0 12px 36px rgba(0,0,0,.5);
+}
+.panel-head{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+#panel-name{font-weight:900; color:var(--gold); font-size:16px;}
+#panel-close{
+  width:36px; height:36px; border-radius:10px;
+  border:2px solid var(--border);
+  background: rgba(255,255,255,.08);
+  color:var(--text);
+  cursor:pointer;
+}
+
+.kv{margin-top:10px; display:grid; grid-template-columns:110px 1fr; gap:8px 10px; font-size:12px;}
+.k{color:var(--muted);}
+.v{color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.panel-actions{margin-top:12px; display:flex; flex-wrap:wrap; gap:8px;}
+.panel-actions button{
+  padding:9px 11px; border-radius:10px;
+  border:2px solid var(--border);
+  background: rgba(255,255,255,.08);
+  color:var(--text); cursor:pointer;
+}
+.panel-actions .danger{border-color: rgba(255,120,120,.55);}
+
+#toast{
+  position:fixed; left:50%; bottom:14px; transform:translateX(-50%);
+  z-index:999;
+  background: var(--panel);
+  border:2px solid var(--border);
+  border-radius:12px;
+  padding:10px 14px;
+  box-shadow:0 12px 36px rgba(0,0,0,.55);
+}
+#toast.hidden{display:none;}
+
+.modal{
+  position:fixed; inset:0; z-index:999;
+  display:flex; align-items:center; justify-content:center;
+  background: rgba(0,0,0,.55);
+  backdrop-filter: blur(6px);
+  padding:14px;
+}
+.modal.hidden{display:none;}
+.modal-card{
+  width:min(820px,92vw);
+  background: var(--panel);
+  border:2px solid var(--border);
+  border-radius:14px;
+  padding:14px;
+  box-shadow:0 20px 60px rgba(0,0,0,.65);
+}
+.modal-title{font-weight:900; color:var(--gold); font-size:16px;}
+.modal-sub{margin:6px 0 10px; font-size:12px; color:var(--muted);}
+.grid{display:grid; gap:10px; margin-top:10px;}
+.grid.one{grid-template-columns:1fr;}
+.grid.two{grid-template-columns:1fr 1fr;}
+label{font-size:12px; color:var(--muted);}
+input,select,textarea{
+  width:100%;
+  margin-top:6px;
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.08);
+  color: var(--text);
+  outline:none;
+}
+textarea{min-height:90px; resize:vertical;}
+.actions{display:flex; justify-content:flex-end; gap:10px; margin-top:12px;}
+.actions button{
+  padding:10px 14px; border-radius:10px;
+  border:2px solid var(--border);
+  background: rgba(255,255,255,.08);
+  color: var(--text);
+  cursor:pointer;
+}
+.actions .primary{border-color: rgba(255,215,0,.55);}
+.hint{margin-top:10px; font-size:12px; color:var(--muted);}
+.row{display:flex; gap:10px; flex-wrap:wrap;}
+.sep{opacity:.2; width:100%;}
+/* === BUGFIX: modal content must scroll === */
+.modal-card{
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+/* === css/anim.effects.css === */
+/* anim.effects.css — animations ON/OFF controlled by html.anim-off */
+
+/*
+  FIX (Requested):
+  - Remove the "dust / powder" overlay layer.
+  - Animate the REAL background itself (4 colors moving).
+  - Keep existing tree/link/node animations below.
+*/
+
+html:not(.anim-off):not(.no-anim){ position: relative; }
+
+/* Animated background directly on <body> (no pseudo overlays) */
+html:not(.anim-off) body{
+  background: linear-gradient(120deg, var(--bg1), var(--bg2), var(--bg3), var(--bg4));
+  background-size: 320% 320%;
+  animation-name: var(--bgAnim, bgShift4);
+  animation-duration: var(--bgDur, 14s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes bgShift4{
+  0%   { background-position: 0% 20%; }
+  50%  { background-position: 100% 80%; }
+  100% { background-position: 0% 20%; }
+}
+
+/* Optional darker veil so UI always reads well */
+html:not(.anim-off) body::before{
+  content:"";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(1200px 800px at 50% 40%, rgba(0,0,0,.10), rgba(0,0,0,.42));
+  z-index: 0;
+}
+
+/* Keep app above veil */
+html:not(.anim-off) body > *{ position: relative; z-index: 1; }
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce){
+  html:not(.anim-off) body{ animation: none; }
+}
+
+/* ON: smooth transitions across UI */
+html:not(.anim-off) .btn,
+html:not(.anim-off) button,
+html:not(.anim-off) a,
+html:not(.anim-off) .card,
+html:not(.anim-off) .panel,
+html:not(.anim-off) .modal,
+html:not(.anim-off) input,
+html:not(.anim-off) select,
+html:not(.anim-off) textarea{
+  transition: transform .14s ease, box-shadow .14s ease, opacity .14s ease,
+              background-color .20s ease, color .20s ease, border-color .20s ease;
+}
+
+/* ON: micro hover */
+html:not(.anim-off) .btn:hover,
+html:not(.anim-off) button:hover{
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(0,0,0,.28);
+}
+
+/* ON: gentle lift on cards/panels when hovered */
+html:not(.anim-off) .card:hover,
+html:not(.anim-off) .panel:hover,
+html:not(.anim-off) .modal-card:hover{
+  transform: translateY(-1px);
+}
+
+/* ON: gentle “pop” for toast if exists */
+html:not(.anim-off) .toast,
+html:not(.anim-off) .bubble,
+html:not(.anim-off) #toast{
+  animation: toastIn .18s ease-out;
+}
+
+@keyframes toastIn{
+  from{ transform: translateY(8px); opacity: 0; }
+  to  { transform: translateY(0); opacity: 1; }
+}
+
+/* OFF: hard stop */
+html.anim-off *,
+html.anim-off *::before,
+html.anim-off *::after{
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* ===== Tree branch-by-branch LOOP animation =====
+   Draw -> hold -> reset (repeats). Stagger controlled via inline animation-delay from JS.
+*/
+@keyframes linkFlow {
+  /* extra-slow + clear "___ ___ ___" rhythm */
+  0%   { stroke-dashoffset: var(--dash, 999); opacity: 0.08; }
+  14%  { opacity: 1; }
+  58%  { stroke-dashoffset: 0; opacity: 1; }   /* draw */
+  86%  { stroke-dashoffset: 0; opacity: 1; }   /* hold */
+  100% { stroke-dashoffset: var(--dash, 999); opacity: 0.08; } /* reset */
+}
+
+/* dotted “droplets” traveling along the branch while it draws */
+@keyframes linkDots {
+  0%   { opacity: 0; stroke-dashoffset: 0; }
+  14%  { opacity: .95; }
+  62%  { opacity: .95; stroke-dashoffset: -160; }
+  86%  { opacity: 0; }
+  100% { opacity: 0; stroke-dashoffset: -220; }
+}
+
+@keyframes nodeBloom {
+  /* Bloom without "jumping" (keep in place) */
+  0%   { transform: scale(.92); opacity: .35; filter: drop-shadow(0 0 0 rgba(0,0,0,0)); }
+  52%  { transform: scale(.92); opacity: .35; }
+  68%  { transform: scale(1.06); opacity: 1;  filter: drop-shadow(0 0 12px rgba(255,255,255,.22)) drop-shadow(0 0 18px rgba(34,211,238,.28)); }
+  84%  { transform: scale(1.00); opacity: 1;  filter: drop-shadow(0 0 16px rgba(34,211,238,.34)); }
+  100% { transform: scale(.94); opacity: .45; filter: drop-shadow(0 0 0 rgba(0,0,0,0)); }
+}
+
+.link.link-anim{
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.22));
+  animation: linkFlow 18s ease-in-out infinite;
+}
+
+/* overlay dotted path (created by JS as a clone) */
+.link.link-dots{
+  fill: none;
+  pointer-events: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 14;
+  filter: drop-shadow(0 2px 10px rgba(34,211,238,.20));
+  animation: linkDots 18s linear infinite;
+}
+
+.nodes .node circle.node-anim{
+  /* IMPORTANT: stop circles from "running away" in SVG */
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nodeBloom 18s ease-in-out infinite;
+}
+
+/* Hover glow on node edges (the "light ring") */
+.nodes .node circle{
+  transition: stroke .15s ease, stroke-width .15s ease, filter .18s ease, opacity .18s ease;
+}
+.nodes .node:hover circle{
+  stroke: rgba(255,255,255,.85) !important;
+  stroke-width: 2.2 !important;
+  filter: drop-shadow(0 0 10px rgba(255,255,255,.18)) drop-shadow(0 0 18px rgba(34,211,238,.30));
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce){
+  .link.link-anim{ animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; }
+  .nodes .node circle.node-anim{ animation: none !important; opacity: 1 !important; }
+}
+
+/* ===== Lines animation OFF: force clean white branches =====
+   Users expect that disabling animations returns all branches to a neutral white.
+   JS may set colored stroke inline, so we override with !important.
+*/
+html.anim-off .links .link{
+  stroke: rgba(255,255,255,.62) !important;
+  filter: none !important;
+  opacity: 1 !important;
+  animation: none !important;
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
+}
+html.anim-off .links .link.link-dots{ display:none !important; }
+
+
+
+/* Compatibility: older builds used html.no-anim */
+html.no-anim{ }
+
+/* === css/bg.presets.css === */
+/* bg.presets.css — 4 animated background presets
+   Picked in Settings > Colors.
+   Classes: html.bg-1 | html.bg-2 | html.bg-3 | html.bg-4
+
+   NOTE: Animation is on BODY background (see anim.effects.css).
+*/
+
+/* Default (if a preset class is missing) */
+html.bg-1, html.bg-2, html.bg-3, html.bg-4{ background: none !important; }
+
+html{ --bgAnim: bgShift4; --bgDur: 14s; }
+
+/* Preset 1 — Ocean Aurora (cool, clean) */
+html.bg-1{
+  --bg1:#061A3A;  /* deep navy */
+  --bg2:#0B4B59;  /* teal */
+  --bg3:#2B1A5B;  /* violet */
+  --bg4:#0F203A;  /* blue-black */
+  --bgAnim: bgShift4;
+  --bgDur: 12s;
+}
+
+/* Preset 2 — Sunset Glow (warm) */
+html.bg-2{
+  --bg1:#2A0C12;  /* deep maroon */
+  --bg2:#4A1B10;  /* warm brown */
+  --bg3:#6A2A08;  /* amber */
+  --bg4:#2B0B2B;  /* plum */
+  --bgAnim: bgShiftDiag;
+  --bgDur: 14s;
+}
+
+/* Preset 3 — Forest Mint (calm green) */
+html.bg-3{
+  --bg1:#051B13;  /* deep green */
+  --bg2:#0A3B2D;  /* emerald */
+  --bg3:#0B2E3D;  /* teal-blue */
+  --bg4:#062018;  /* dark mint */
+  --bgAnim: bgShiftOrbit;
+  --bgDur: 16s;
+}
+
+/* Preset 4 — Royal Violet (premium) */
+html.bg-4{
+  --bg1:#0E0B2E;  /* indigo */
+  --bg2:#251052;  /* purple */
+  --bg3:#0B2B5A;  /* deep blue */
+  --bg4:#2A0D1B;  /* rose */
+  --bgAnim: bgShiftPulse;
+  --bgDur: 13s;
+}
+
+/* Extra keyframes for distinct motion (body background-position) */
+@keyframes bgShiftDiag{
+  0%   { background-position: 0% 0%; }
+  50%  { background-position: 100% 100%; }
+  100% { background-position: 0% 0%; }
+}
+
+@keyframes bgShiftOrbit{
+  0%   { background-position: 20% 0%; }
+  25%  { background-position: 100% 30%; }
+  50%  { background-position: 80% 100%; }
+  75%  { background-position: 0% 70%; }
+  100% { background-position: 20% 0%; }
+}
+
+@keyframes bgShiftPulse{
+  0%   { background-position: 10% 30%; filter: brightness(1); }
+  50%  { background-position: 90% 70%; filter: brightness(1.06); }
+  100% { background-position: 10% 30%; filter: brightness(1); }
+}
+
+
+/* ---- Background presets & animations (mobile + desktop) ---- */
+body.bg-dark{
+  background:
+    radial-gradient(900px 600px at 20% 15%, rgba(255,255,255,.10), transparent 55%),
+    radial-gradient(900px 500px at 80% 0%, rgba(255,0,79,.14), transparent 55%),
+    radial-gradient(900px 500px at 30% 90%, rgba(111,200,255,.12), transparent 55%),
+    #0b1020;
+}
+body.bg-light{
+  background:
+    radial-gradient(900px 600px at 20% 10%, rgba(56,189,248,.14), transparent 55%),
+    radial-gradient(900px 500px at 80% 0%, rgba(255,0,79,.08), transparent 55%),
+    radial-gradient(900px 500px at 30% 90%, rgba(99,102,241,.10), transparent 55%),
+    #f6f7fb;
+}
+
+/* Animated overlay layer */
+body.bg-anim1::before,
+body.bg-anim2::before{
+  content:"";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: .55;
+  mix-blend-mode: soft-light;
+  filter: blur(0px);
+}
+
+/* Slow parallax gradient drift */
+body.bg-anim1::before{
+  background:
+    radial-gradient(1200px 700px at 10% 20%, rgba(34,211,238,.22), transparent 60%),
+    radial-gradient(900px 600px at 85% 10%, rgba(255,0,79,.16), transparent 55%),
+    radial-gradient(900px 700px at 60% 90%, rgba(167,139,250,.18), transparent 60%);
+  transform: translate3d(0,0,0);
+  animation: bgFloat1 18s ease-in-out infinite alternate;
+}
+
+@keyframes bgFloat1{
+  from { transform: translate3d(-12px, -10px, 0) scale(1.02); }
+  to   { transform: translate3d(12px, 10px, 0) scale(1.06); }
+}
+
+/* More subtle, slower */
+body.bg-anim2::before{
+  background:
+    radial-gradient(1000px 700px at 25% 25%, rgba(56,189,248,.18), transparent 60%),
+    radial-gradient(900px 600px at 80% 35%, rgba(34,197,94,.10), transparent 55%),
+    radial-gradient(900px 700px at 55% 85%, rgba(255,0,79,.10), transparent 60%);
+  transform: translate3d(0,0,0);
+  animation: bgFloat2 26s ease-in-out infinite alternate;
+  opacity: .45;
+}
+
+@keyframes bgFloat2{
+  from { transform: translate3d(-8px, 6px, 0) scale(1.01); }
+  to   { transform: translate3d(10px, -8px, 0) scale(1.05); }
+}
+
+/* === css/gate.css === */
+:root{
+  --gate-bg: radial-gradient(1200px 700px at 20% 15%, rgba(255,255,255,.10), transparent 55%),
+             radial-gradient(900px 500px at 80% 0%, rgba(255,0,79,.18), transparent 55%),
+             radial-gradient(900px 500px at 30% 90%, rgba(111,200,255,.16), transparent 55%),
+             #0b0e16;
+}
+
+html,body{ overflow-x:hidden; }
+body{ background: var(--gate-bg); min-height:100vh; overflow:auto; -webkit-overflow-scrolling: touch; }
+
+.gate-wrap{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:28px 16px; }
+.gate-card{ width:min(760px, 100%); background: rgba(17, 22, 35, .70); border:1px solid rgba(255,255,255,.08); border-radius: 18px; box-shadow: 0 25px 70px rgba(0,0,0,.45); padding: 18px; backdrop-filter: blur(12px); }
+
+.gate-brand{ display:flex; gap:12px; align-items:center; padding:10px 8px 16px; }
+.gate-logo{ width:46px; height:46px; border-radius: 14px; background: rgba(255,255,255,.06); padding:8px; }
+.gate-title{ font-size: 22px; font-weight: 800; letter-spacing:.2px; }
+.gate-sub{ font-size: 13px; color: rgba(255,255,255,.75); }
+
+.gate-step{ padding: 10px 8px 6px; }
+.hidden{ display:none !important; }
+
+.gate-text{ color: rgba(255,255,255,.80); line-height: 1.55; margin: 4px 0 12px; }
+.gate-text-sm{ font-size: 0.92rem; color: rgba(255,255,255,.72); margin-top: -6px; }
+.gate-text-sm a{ color: rgba(255,255,255,.88); text-decoration: underline; }
+.gate-note{ min-height: 18px; font-size: 13px; color: rgba(255,255,255,.78); margin-top: 8px; }
+
+.gate-grid{ display:grid; gap:12px; }
+.gate-grid.two{ grid-template-columns: 1fr; }
+@media (min-width: 620px){ .gate-grid.two{ grid-template-columns: 1fr 1fr; } }
+
+.gate-label{ display:grid; gap:6px; font-size: 13px; color: rgba(255,255,255,.75); }
+.gate-input{ width:100%; border-radius: 12px; border:1px solid rgba(255,255,255,.10); background: rgba(0,0,0,.22); color: #fff; padding: 12px 12px; outline: none; }
+.gate-input:focus{ border-color: rgba(255,0,79,.45); box-shadow: 0 0 0 4px rgba(255,0,79,.12); }
+
+.gate-actions{ display:flex; gap:10px; align-items:center; padding: 12px 0 0; }
+.gate-actions .spacer{ flex:1; }
+
+.btn{ border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; padding: 10px 14px; cursor:pointer; font-weight: 700; }
+.btn:hover{ transform: translateY(-1px); }
+.btn.primary{ border-color: rgba(255,0,79,.35); background: rgba(255,0,79,.18); }
+
+.gate-kicker{ font-size: 12px; color: rgba(255,255,255,.65); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 8px; }
+.gate-hr{ height:1px; background: rgba(255,255,255,.08); margin: 14px 0; }
+
+.gate-row{ display:grid; grid-template-columns: 1fr; gap:10px; margin: 10px 0; padding: 10px; border-radius: 14px; border:1px solid rgba(255,255,255,.08); background: rgba(0,0,0,.18); }
+@media (min-width: 620px){ .gate-row{ grid-template-columns: 2fr 1fr auto; align-items:end; } }
+.gate-row .rm{ height: 40px; padding: 0 12px; }
+
+.gate-ok{ display:inline-flex; align-items:center; gap:8px; font-weight: 800; padding: 6px 10px; border-radius: 999px; border:1px solid rgba(122,255,178,.22); background: rgba(122,255,178,.12); margin: 4px 0 10px; }
+.gate-foot{ text-align:center; color: rgba(255,255,255,.45); font-size: 12px; padding: 12px 0 2px; }
+
+
+/* mobile tighten */
+@media (max-width: 520px){
+  .gate-wrap{ padding: 18px 10px; }
+  .gate-card{ padding: 14px; border-radius: 18px; }
+  .gate-title{ font-size: 1.35rem; }
+  .gate-text{ font-size: .95rem; }
+  .btn{ padding: 10px 12px; font-size: .95rem; }
+}

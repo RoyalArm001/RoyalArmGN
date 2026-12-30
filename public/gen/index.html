@@ -8,17 +8,8 @@
   <title>Տոհմածառ</title>
   <meta name="theme-color" content="#0b1220" />
   <link rel="manifest" href="/gen/manifest.webmanifest" />
-  <!-- CSS (order important) -->
-  <link rel="stylesheet" href="/gen/assets/css/base.css?v=v5">
-  <link rel="stylesheet" href="/gen/assets/css/ui.css?v=v5">
-  <link rel="stylesheet" href="/gen/assets/css/anim.effects.css?v=v5">
-  <link rel="stylesheet" href="/gen/assets/css/bg.presets.css?v=v5">
-  <link rel="stylesheet" href="/gen/assets/css/tree.css?v=v21">
-  <link rel="stylesheet" href="/gen/assets/css/splash.css?v=v5">
-  <link rel="stylesheet" href="/gen/assets/css/themes/theme.colorful.css?v=v5">
-  <link rel="stylesheet" href="/gen/assets/css/overrides.css?v=v6">
-  <link rel="stylesheet" href="/gen/assets/css/ui.comfort.css?v=v5">
-  <link rel="stylesheet" href="/gen/assets/css/desktop.settings.css?v=5">
+  <!-- CSS (bundled for single-request loading) -->
+  <link rel="stylesheet" href="/gen/assets/dist/desktop.css?v=95c467f956">
   <link rel="apple-touch-icon" href="/gen/img/icons/icon-192.png" />
 
   <script src="/gen/assets/js/desktop-entry.js?v=1"></script>
@@ -38,16 +29,6 @@
     .search-item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(15,23,42,.65);color:#f8fafc;cursor:pointer}
     .search-item:hover{border-color:var(--accent, #55C9A5);background:rgba(85,201,165,.14)}
   </style>
-  <link rel="stylesheet" href="/gen/assets/css/desktop.mcp.css?v=1">
-  <link rel="stylesheet" href="/gen/assets/css/desktop.profile.css?v=4">
-  <link rel="stylesheet" href="/gen/assets/css/desktop.person.css?v=12">
-  <link rel="stylesheet" href="/gen/assets/css/desktop.share.css?v=4">
-  <script defer src="/gen/assets/js/mcp.js?v=3"></script>
-  <script defer src="/gen/assets/js/share.js?v=4"></script>
-  <link rel="stylesheet" href="/gen/assets/css/desktop.landscape.css?v=2">
-  <link rel="stylesheet" href="/gen/assets/css/desktop.print.css?v=1">
-  <link rel="stylesheet" href="/gen/assets/css/botanical.css?v=13">
-  <link rel="stylesheet" href="/gen/assets/css/tree-view.css?v=3">
 </head>
 <body>
 <div id="account-loading" role="status">Բացվում է ձեր տոհմածառը… <a href="/login">Մուտք</a></div>
@@ -543,37 +524,8 @@
     </section>
   </dialog>
 
-  <script src="/gen/assets/js/store.js?v=v5"></script>
-  <script src="/gen/assets/js/core/i18n.js?v=v22"></script>
-  <script src="/gen/assets/js/core/kinship.js?v=v12"></script>
-  <script src="/gen/assets/js/modules/users.js?v=v10"></script>
-  <script src="/gen/assets/js/modules/users-ui.js?v=v10"></script>
-  <script src="/gen/assets/js/core/autobackup.js?v=v5"></script>
-  <script src="/gen/assets/js/modules/title.banner.js?v=v7"></script>
-  <script src="/gen/assets/js/ui/title.clock.ui.js?v=v5"></script>
-  <script src="/gen/assets/js/ui/toast.ui.js?v=v5"></script>
-  <script src="/gen/assets/js/core/app.state.js?v=opt1"></script>
-  <script src="/gen/assets/js/core/app.permissions.js?v=opt1"></script>
-  <script src="/gen/assets/js/ui/panel.ui.js?v=opt2"></script>
-  <script src="/gen/assets/js/ui/legend.ui.js?v=v12"></script>
-  <script src="/gen/assets/js/modals/person.modal.js?v=opt2"></script>
-  <script src="/gen/assets/js/core/print-plan.js?v=1"></script>
-  <script src="/gen/assets/js/modules/tree-print.js?v=2"></script>
-  <script src="/gen/assets/js/modules/settings-ui.js?v=opt1"></script>
-  <script src="/gen/assets/js/core/scheme.js?v=4"></script>
   <script src="/gen/assets/js/core/radial.js?v=v4"></script>
-  <script src="/gen/assets/js/core/tree-view.js?v=1"></script>
-  <script src="/gen/assets/js/core/botanical.js?v=15"></script>
-  <script src="/gen/assets/js/tree.js?v=opt1"></script>
-  <script src="/gen/assets/js/interaction.js?v=opt3"></script>
-  <script src="/gen/assets/js/core/stats.js?v=v3"></script>
-  <script src="/gen/assets/js/core/daylight.js?v=1"></script>
-  <script src="/gen/assets/js/core/app.boot.js?v=v14"></script>
-  <script src="/gen/assets/js/bg.preset.js?v=v6"></script>
-  <script src="/gen/assets/js/app.js?v=v5"></script>
-  <script src="/gen/assets/js/ui/modal.behavior.js?v=v5"></script>
-
+  <script src="/gen/assets/dist/desktop.js?v=88041a38e7"></script>
   <script src="/gen/assets/js/core/update-watch.js?v=2"></script>
-  <script src="/gen/assets/js/register-sw.js?v=2"></script>
 </body>
 </html>
