@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="/gen/img/icons/icon-192.png" />
 
   <!-- CSS (bundled for single-request loading) -->
-  <link rel="stylesheet" href="/gen/assets/dist/mobile.css?v=1a0ef2b22a" />
+  <link rel="stylesheet" href="/gen/assets/dist/mobile.css?v=68b2a983dd" />
   <style>
     html[data-loading] body > :not(#account-loading){display:none!important}
     #account-loading{position:fixed;inset:0;z-index:999999;display:grid;place-content:center;text-align:center;gap:16px;padding:24px;background:#0a2326;color:#e2fff0;font:16px/1.55 sans-serif}
@@ -30,10 +30,15 @@
     </div>
   </div>
   <div id="mModeBar" class="m-mode-bar" role="group" aria-label="Ցուցադրման ռեժիմ">
-    <button type="button" class="m-mode-btn is-active" data-mview="focus" aria-pressed="true" data-gen-i18n="mobileViewCard">Քարտ</button>
-    <button type="button" class="m-mode-btn" data-mview="radial" aria-pressed="false" data-gen-i18n="mobileViewTree">Ծառ</button>
-    <button type="button" class="m-mode-btn" data-mview="roots" aria-pressed="false" data-gen-i18n="layoutRoots">Արմատ</button>
-    <button type="button" class="m-mode-btn" data-mview="fan" aria-pressed="false" data-gen-i18n="layoutFan">Հովհար</button>
+    <button type="button" class="m-mode-btn is-active" data-mview="focus" aria-pressed="true" data-view-label="mobileViewCard" aria-label="Քարտ" title="Քարտ">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM5.5 16a3.5 3.5 0 0 1 7 0M11 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM15 10h4m-4 4h3"/></svg>
+    </button>
+    <button type="button" class="m-mode-btn" data-mview="roots" aria-pressed="false" data-view-label="layoutRoots" aria-label="Արմատ" title="Արմատ">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v10c0 3-3 4-3 8m3-8c0 3 3 4 3 8M12 8C9 12 5 10 4 16l-2 2m2-2 2 3M12 8c3 4 7 2 8 8l2 2m-2-2-2 3M12 6 8 3m4 3 4-3"/></svg>
+    </button>
+    <button type="button" class="m-mode-btn" data-mview="fan" aria-pressed="false" data-view-label="layoutFan" aria-label="Հովհար" title="Հովհար">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 20 2 9a15 15 0 0 1 20 0L12 20ZM7 6l5 14V5m0 15 5-14M6 13a10 10 0 0 1 12 0"/></svg>
+    </button>
   </div>
 </header>
 
@@ -53,7 +58,7 @@
   </div>
   <!-- Mobile Roots & Fan canvas -->
   <div id="mRadialTree" class="m-tree-radial hidden" aria-label="Տոհմածառ">
-    <svg id="mRadialSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Տոհմածառ">
+    <svg id="mRadialSvg" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Տոհմածառ">
       <g id="mRadialViewport"></g>
     </svg>
     <div id="mLineagePopover" class="m-ln-popover" role="menu" aria-label="Ազգեր" hidden></div>
@@ -82,7 +87,7 @@
   </button>
 </nav>
 <!-- Search Sheet -->
-<div class="m-sheet" id="mSearchSheet" role="dialog" aria-label="Որոնում" aria-hidden="true">
+<div class="m-sheet" inert id="mSearchSheet" role="dialog" aria-label="Որոնում" aria-hidden="true">
   <div class="m-sheet-backdrop" data-action="close-search"></div>
   <div class="m-sheet-card">
     <div class="m-sheet-head">
@@ -99,14 +104,18 @@
 
 <!-- Drawer -->
 <div class="m-dim" data-action="close-menu" aria-hidden="true"></div>
-<aside class="m-drawer" aria-hidden="true" inert aria-label="Մենյու">
+<aside class="m-drawer" aria-hidden="true" inert aria-labelledby="mMenuTitle">
   <header class="m-drawer-header">
-    <h3 class="m-drawer-title">Մենյու</h3>
-    <button type="button" class="m-icon" data-action="close-menu" aria-label="Փակել">×</button>
+    <h3 class="m-drawer-title" id="mMenuTitle" data-menu-key="menu">Մենյու</h3>
+    <button type="button" class="m-icon" data-action="close-menu" aria-label="Փակել"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
   </header>
   <div id="mAccessBannerSlot" class="m-access-slot"></div>
-  <section class="m-card" id="mLineageCard">
-    <div class="m-card-h" data-gen-i18n="drawerLineage">Տոհմ և ազգ</div>
+  <details class="m-menu-block" id="mLineageCard">
+    <summary class="m-menu-row">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M14.5 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM12 8v4m-7 4v-4h14v4M7.5 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm14 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/></svg>
+      <span data-gen-i18n="drawerLineage">Տոհմ և ազգ</span>
+      <span id="mClanCount"></span>
+    </summary>
     <div class="m-hint" id="mLineagePatriarch"></div>
     <div class="m-ln-pills" id="mLineagePills"></div>
     <div class="m-ln-actions">
@@ -114,70 +123,65 @@
       <button class="m-mini-btn" type="button" id="mLnAutoSurnames">Ավտո «յան»</button>
     </div>
     <div class="m-ln-list" id="mLineageList"></div>
-  </section>
-
-  <section class="m-card">
-    <div class="m-card-h">Ցուցադրում</div>
-    <div class="m-color-row" style="margin-bottom:8px;">
-      <div class="m-color-lbl" data-gen-i18n="drawerLang">Լեզու</div>
-      <select id="mLangSelect" aria-label="Լեզու" style="padding:6px 10px;border-radius:10px;border:1px solid rgba(15,23,42,.18);background:#fff;color:#0f172a;font-size:14px;">
+  </details>
+  <h4 class="m-menu-heading" data-gen-i18n="tabAppearance">Արտաքին տեսք</h4>
+  <section class="m-menu-block m-appearance">
+    <label class="m-menu-row">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c-5 5-5 15 0 20 5-5 5-15 0-20Z"/></svg>
+      <span data-gen-i18n="drawerLang">Լեզու</span>
+      <select id="mLangSelect">
         <option value="hy">Հայերեն</option>
         <option value="en">English</option>
         <option value="ru">Русский</option>
       </select>
+    </label>
+    <div class="m-menu-row">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 8c3 0 3-4 6-4s4 4 7 4 4-4 7-4M2 14c3 0 3-4 6-4s4 4 7 4 4-4 7-4M2 20c3 0 3-4 6-4s4 4 7 4 4-4 7-4"/></svg>
+      <span id="mMotionLabel" data-menu-key="lines">Գծերի անիմացիա</span>
+      <button class="m-switch" type="button" role="switch" aria-checked="true" aria-labelledby="mMotionLabel" data-pref="ft_pref_anim" data-default="1"></button>
     </div>
-
-    <div class="m-toggle">
-      <div class="m-toggle-l">Գծերի անիմացիա</div>
-      <button class="m-switch" type="button" role="switch" aria-checked="true" aria-label="Գծերի անիմացիա" data-pref="ft_pref_anim" data-default="1"></button>
+    <div class="m-options">
+      <div id="mThemeLabel" data-menu-key="theme">Թեմա</div>
+      <div class="m-seg" data-bg-mode role="group" aria-labelledby="mThemeLabel">
+        <button type="button" data-mode="auto"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 3v18m3-16v14m3-12v10"/></svg><span data-menu-key="auto">Ավտո</span></button>
+        <button type="button" data-mode="dark"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg><span data-menu-key="night">Գիշեր</span></button>
+        <button type="button" data-mode="light"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span data-menu-key="day">Ցերեկ</span></button>
+      </div>
+      <div id="mBackgroundLabel" data-menu-key="motion">Ֆոնի շարժում</div>
+      <div class="m-seg" data-bg-anim role="group" aria-labelledby="mBackgroundLabel">
+        <button type="button" data-anim="off" data-menu-key="off">Անջատել</button>
+        <button type="button" data-anim="anim1" data-menu-key="waves">Ալիքներ</button>
+        <button type="button" data-anim="anim2" data-menu-key="flow">Հոսք</button>
+      </div>
     </div>
-<div class="m-seg" data-bg-mode>
-      <button type="button" data-mode="auto" class="is-active">Ավտո</button>
-      <button type="button" data-mode="dark">Գիշեր</button>
-      <button type="button" data-mode="light">Ցերեկ</button>
+    <div class="m-colors" role="group" aria-labelledby="mColorsLabel">
+      <div id="mColorsLabel" data-menu-key="colors">Գույներ</div>
+      <label><input class="m-color" type="color" data-color="root" value="#7dd3fc"><span data-menu-key="family">Տոհմ</span></label>
+      <label><input class="m-color" type="color" data-color="child" value="#c4b5fd"><span data-menu-key="gen">Սերունդ</span></label>
     </div>
-
-    <div class="m-seg" data-bg-anim>
-      <button type="button" data-anim="off" class="is-active">Անջատել</button>
-      <button type="button" data-anim="anim1">Ալիքներ</button>
-      <button type="button" data-anim="anim2">Հոսք</button>
-    </div>
-    <div class="m-hint">Միաժամանակ կարող է աշխատել միայն 1 անիմացիա։</div>
-
-    <div class="m-sec-title" style="margin-top:14px;">Գույներ</div>
-    <div class="m-color-row">
-      <div class="m-color-lbl" data-color-label="root">Տոհմ</div>
-      <input class="m-color" type="color" aria-label="Տոհմի գույն" data-color="root" value="#7dd3fc" />
-    </div>
-    <div class="m-color-row">
-      <div class="m-color-lbl">Սերունդ</div>
-      <input class="m-color" type="color" aria-label="Սերնդի գույն" data-color="child" value="#c4b5fd" />
-    </div>
-    <div class="m-hint">Գույները կարտացոլվեն թե՛ գծերում, թե՛ քարտերի ֆոնի վրա։</div>
-
-
-    <div class="m-export-wrap" style="margin-top:12px;">
-      <button class="m-mini-btn" id="m-auth-btn" type="button" style="width:100%;margin-bottom:8px;">Դուրս գալ</button>
-      <button class="m-mini-btn" type="button" data-action="export" style="width:100%;margin-bottom:8px;">Ներբեռնել պատճենը</button>
-      <a class="m-mini-btn" href="/?desktop=1" style="display:block;width:100%;text-align:center;text-decoration:none;box-sizing:border-box;">Համակարգչային տեսք</a>
-    </div>
-</section>
-<div class="m-mini-row" style="flex-wrap:wrap;gap:8px;padding:0 14px 16px;">
-  <a class="m-mini-btn" href="/gen/mobile-stats.html">Վիճակագրություն</a>
-  <a class="m-mini-btn" href="/privacy" target="_blank" rel="noopener noreferrer">Կանոններ և գաղտնիություն</a>
-  <a class="m-mini-btn" href="/gen/mobile-help.html">Օգնություն</a>
-  <a class="m-mini-btn" href="/gen/mobile-about.html">Մասին</a>
-  <a class="m-mini-btn" href="/gen/mobile-author.html">Հեղինակ</a>
-  <a class="m-mini-btn" href="/gen/mobile-contact.html">Կապ</a>
-</div>
+  </section>
+  <nav class="m-menu-block m-menu-links">
+    <a class="m-menu-row" href="/gen/mobile-stats.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20V9h4v11H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z"/></svg><span data-menu-key="stats">Վիճակագրություն</span></a>
+    <button class="m-menu-row" type="button" data-action="export"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span data-menu-key="download">Ներբեռնել պատճենը</span></button>
+    <a class="m-menu-row" href="/?desktop=1"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2Zm8 13v4m-4 0h8"/></svg><span data-menu-key="desktop">Համակարգչային տեսք</span></a>
+  </nav>
+  <h4 class="m-menu-heading" data-menu-key="info">Տեղեկություններ</h4>
+  <nav class="m-menu-block m-menu-links">
+    <a class="m-menu-row" href="/privacy"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5l-8-3ZM8 11l3 3 5-5"/></svg><span data-menu-key="privacy">Կանոններ և գաղտնիություն</span></a>
+    <a class="m-menu-row" href="/gen/mobile-help.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 4 2.8q-1 .5-1 2.2m0 3v.1"/></svg><span data-menu-key="help">Օգնություն</span></a>
+    <a class="m-menu-row" href="/gen/mobile-about.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 7v.1m-1 4h1v6m-1 0h2"/></svg><span data-menu-key="about">Մասին</span></a>
+    <a class="m-menu-row" href="/gen/mobile-author.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 6 0 0 1 16 0"/></svg><span data-menu-key="author">Հեղինակ</span></a>
+    <a class="m-menu-row" href="/gen/mobile-contact.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 5h14q3 0 3 3v8q0 3-3 3H5q-3 0-3-3V8q0-3 3-3ZM3 7l9 7 9-7"/></svg><span data-menu-key="contact">Կապ</span></a>
+  </nav>
+    <button class="m-menu-row" type="button" id="m-auth-btn"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg><span data-menu-key="logout">Դուրս գալ</span></button>
 </aside>
 
 <script src="/gen/assets/js/core/radial.js?v=v4"></script>
-<script src="/gen/assets/dist/mobile.js?v=b4fc638c92"></script>
-<script src="/gen/assets/js/core/update-watch.js?v=2"></script>
+<script src="/gen/assets/dist/mobile.js?v=ff88cd677a"></script>
+<script src="/gen/assets/js/core/update-watch.js?v=3"></script>
 
   <!-- Add / Edit Person Modal -->
-  <div id="mAddModal" class="m-modal" aria-hidden="true">
+  <div id="mAddModal" class="m-modal" inert aria-hidden="true">
     <div class="m-modal-dim"></div>
     <div class="m-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="mAddTitle">
       <h3 id="mAddTitle">Ավելացնել երեխա</h3>
@@ -264,7 +268,7 @@
   </div>
 
   <!-- Confirm Delete Modal -->
-  <div id="mConfirmModal" class="m-modal" aria-hidden="true">
+  <div id="mConfirmModal" class="m-modal" inert aria-hidden="true">
     <div class="m-modal-dim"></div>
     <div class="m-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="mConfirmText">
       <h3 id="mConfirmText">Ջնջե՞լ</h3>
@@ -276,7 +280,7 @@
   </div>
 
   <!-- Mobile Lineage Share Sheet -->
-  <div id="mShareModal" class="m-modal" aria-hidden="true">
+  <div id="mShareModal" class="m-modal" inert aria-hidden="true">
     <div class="m-modal-dim" id="mShareDim"></div>
     <div class="m-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="mShareTitle">
       <h3 id="mShareTitle">Կիսվել ազգով</h3>

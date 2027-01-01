@@ -18,6 +18,7 @@
     updatePreparingApplying: "⏳ Տվյալները պահպանված են․ տեղադրվում է նոր տարբերակը, խնդրում ենք սպասել…",
     updateReadyBanner: (sec) => `✨ Թարմացումը պատրաստ է․ վերաբեռնվում է (${sec} վ)…`,
     updateModalOpenHint: "✨ Առկա է նոր թարմացում․ ավարտեք կամ փակեք պատուհանը՝ թարմացնելու համար",
+    saveFailed: "Փոփոխությունները չեն պահպանվել։ Ստուգեք կապը և կրկին փորձեք։",
     updateRefreshNow: "Թարմացնել հիմա",
   };
   const tr = (k, ...a) => {
@@ -32,6 +33,7 @@
   let initialBuildId = null;
   let sawPreparingNotice = false;
   let readyPhase = false;
+  let reloading = false;
   let savedForUpdate = false;
   let prepareReloadAt = null;
   let prepareTimer = null;
@@ -132,10 +134,26 @@
   }
 
   async function applyUpdateReload() {
+    if (reloading || hasOpenEditorModal()) return;
+    reloading = true;
+    stopPrepareTimer();
+    try {
+      const result = await window.FTGenSync?.pushNow?.();
+      if (result?.ok === false) throw new Error("Pending changes");
+    } catch {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      reloading = false;
+      ensureBanner().querySelector(".ft-upd-text").textContent = tr("saveFailed");
+      return;
+    }
+    if (hasOpenEditorModal()) {
+      reloading = false;
+      renderReadyBanner();
+      return;
+    }
     clearInterval(countdownTimer);
     countdownTimer = null;
-    stopPrepareTimer();
-    try { await window.FTGenSync?.pushNow?.(); } catch {}
     try { waitingWorker?.postMessage?.({ type: "SKIP_WAITING" }); } catch {}
     location.reload();
   }
@@ -150,6 +168,7 @@
     btnEl.hidden = false;
 
     if (hasOpenEditorModal()) {
+      btnEl.hidden = true;
       textEl.textContent = tr("updateModalOpenHint");
       return;
     }
@@ -167,6 +186,7 @@
     renderReadyBanner();
 
     countdownTimer = setInterval(() => {
+      if (reloading) return;
       if (hasOpenEditorModal()) {
         countdown = READY_COUNTDOWN_SEC;
         renderReadyBanner();
@@ -195,6 +215,7 @@
       const data = await res.json().catch(() => null);
       if (!data || data.ok !== true) return null;
 
+      if (readyPhase) return data;
       if (!initialBuildId && typeof data.buildId === "string" && data.buildId) {
         initialBuildId = data.buildId;
       } else if (initialBuildId && typeof data.buildId === "string" && data.buildId && data.buildId !== initialBuildId) {
@@ -205,10 +226,9 @@
       if (data.notice?.active) {
         sawPreparingNotice = true;
         showPreparingBanner(data.notice);
-      } else if (sawPreparingNotice) {
-        // Notice cleared after cPanel update & restart -> save and reload cleanly
-        triggerUpdateReady(null);
       } else {
+        // Clearing a notice can also mean rollback. Wait for a changed build ID.
+        sawPreparingNotice = false;
         hideBanner();
       }
       return data;

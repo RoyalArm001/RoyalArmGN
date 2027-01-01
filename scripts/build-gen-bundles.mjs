@@ -79,8 +79,8 @@ export const GEN_BUNDLES = [
       "css/base.css",
       "css/mobile.app.css",
       "css/mobile.tree.css",
-      "css/botanical.css",
       "css/tree-view.css",
+      "css/mobile.menu.css",
     ],
   },
   {
@@ -95,7 +95,6 @@ export const GEN_BUNDLES = [
       "js/core/daylight.js",
       "js/core/scheme.js",
       "js/core/tree-view.js",
-      "js/core/botanical.js",
       "js/mobile.app.js",
       "js/register-sw.js",
     ],

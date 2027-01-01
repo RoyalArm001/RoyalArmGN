@@ -43,7 +43,6 @@ echo "[tag.sh] Creating tag $NEW_TAG..."
 git tag -a "$NEW_TAG" -m "Release $NEW_TAG"
 
 echo "[tag.sh] Pushing main and $NEW_TAG to origin..."
-git push origin main
-git push origin "$NEW_TAG"
+git push --atomic origin main "refs/tags/$NEW_TAG"
 
 echo "[tag.sh] Done! cPanel auto-updater will detect $NEW_TAG, notify users (30s countdown), save & update."

@@ -1169,8 +1169,14 @@ body.mobile-tree .m-btn.danger { background: #ae354a; color: white; }
   .mobile-tree .m-title-name { font-size: 13.5px; }
   .m-mode-btn { padding: 6px 6px; font-size: 11px; }
 }
-body.mobile-tree:not(.bg-dark) .m-tree-radial[data-mview="radial"] {
-  background: linear-gradient(95deg, #B8E3F3 0%, #DFEDE5 50%, #FFF3D6 100%);
+#mRadialSvg .m-fan-arc { fill: none; stroke: var(--ring-line); stroke-width: 2; }
+#mRadialSvg .m-fan-ray { fill: none; stroke-width: 4; stroke-linecap: round; opacity: .86; }
+.gen-controls-hidden #mRadialSvg .m-fold-pill { visibility: hidden; pointer-events: none; }
+@media (max-width: 360px) {
+  .mobile-tree .m-zoom-bar { right: 8px; gap: 0; }
+  .mobile-tree .m-zoom-btn { width: 33px; }
+  .mobile-tree .m-zoom-pct { min-width: 35px; }
+  .mobile-tree .m-fold-all-btn { padding-inline: 9px; max-width: calc(100% - 218px); }
 }
 body.mobile-tree:has(.m-drawer.is-open, .m-sheet.is-open, .m-modal.is-open) #gen-eye {
   opacity: 0 !important;
@@ -1587,7 +1593,8 @@ body.bg-dark #mRadialSvg .r-daughter-label { fill: #fbcfe8; }
   stroke-width: 3px;
   stroke-linejoin: round;
 }
-#mRadialSvg .node .family-name { font-size: 14px; font-weight: 500; fill: var(--surname); }
+#mRadialSvg .node .given-name { font-size: 20px; }
+#mRadialSvg .node .family-name { font-size: 16px; font-weight: 500; fill: var(--surname); }
 #mRadialSvg .node .life-dates { font-size: 13px; font-weight: 500; fill: var(--date); font-variant-numeric: tabular-nums; }
 #mRadialSvg .node .monogram { fill: var(--name); font-size: 24px; font-weight: 700; stroke: none; }
 #mRadialSvg .node .scheme-generation { fill: var(--date); font-size: 12px; font-weight: 650; }
@@ -2087,228 +2094,6 @@ body.bg-dark .m-date-clear {
 body.bg-dark .m-date-hint { color: #7ee9c3; }
 .m-date-hint[hidden] { display: none !important; }
 
-/* === css/botanical.css === */
-/* 2.5D Illustrated Armenian Oak Family Tree styles.
-   Exact color system:
-   - Sky/cream backdrop: #B8E3F3 (left) -> #DFEDE5 (center) -> #FFF3D6 (right)
-   - Wood: base #78472B, highlight #A16B42, shadow #492A1B
-   - Foliage: dark #326333, light sunlit #96B951, airy sage #9EBFA6
-   - Pills: #FFF6E6 with thin brown border & green dot; inscribed text: #FFF4DC */
-
-html:not(.bg-2):not(.bg-3):not(.bg-4) body.gen-light #tree-container:has(#tree-svg[data-layout-mode="radial"]) {
-  background: linear-gradient(95deg, #B8E3F3 0%, #DFEDE5 50%, #FFF3D6 100%);
-}
-body.gen-light #tree-container:has(#tree-svg[data-layout-mode="radial"]) .gen-sky {
-  display: none;
-}
-body.mobile-tree:not(.bg-dark) .m-tree-radial {
-  background: linear-gradient(95deg, #B8E3F3 0%, #DFEDE5 50%, #FFF3D6 100%);
-}
-
-.wood-art, .wood-tags, .gen-ink {
-  --wood: #78472B;
-  --wood-hi: #A16B42;
-  --wood-shd: #492A1B;
-  --wood-line: #361E11;
-  --twig-stroke: #5D3820;
-  --leaf-air: #A0C0A5;
-  --leaf-deep: #326333;
-  --leaf-deep2: #2A542B;
-  --leaf-mid: #4F883C;
-  --leaf-mid2: #629C47;
-  --leaf-sun: #96B951;
-  --leaf-sun-hi: #A8C960;
-  --inscribed: #FFF4DC;
-  --paper: #FFF6E6;
-  --tag-border: #8B6446;
-  --text: #3A2516;
-  --dot: #5AA069;
-  --fold-closed: #2D5E3B;
-  --fold-open: #5A4332;
-}
-
-:is(body:not(.gen-light) #tree-svg, body.bg-dark #mRadialSvg) :is(.wood-art, .wood-tags) {
-  --wood: #683D24;
-  --wood-hi: #8E5E39;
-  --wood-shd: #381F13;
-  --wood-line: #28150C;
-  --twig-stroke: #5D3820;
-  --leaf-air: #6C9878;
-  --leaf-deep: #214623;
-  --leaf-deep2: #1A391C;
-  --leaf-mid: #3A6B33;
-  --leaf-mid2: #497D3B;
-  --leaf-sun: #6E9340;
-  --leaf-sun-hi: #7FA54B;
-  --inscribed: #FFF4DC;
-  --paper: #FFF6E6;
-  --tag-border: #8B6446;
-  --text: #3A2516;
-  --dot: #5AA069;
-  --fold-closed: #2D5E3B;
-  --fold-open: #5A4332;
-}
-
-.wood-art { pointer-events: none; }
-
-/* 4-layer detailed scalloped oak-leaf twig canopy with visible branching veins. */
-.oak-sym-leaf { fill: var(--lf, #4F883C); stroke: var(--ls, #2C572A); stroke-width: 0.6; stroke-opacity: 0.22; }
-.oak-sym-vein { fill: none; stroke: var(--lv, #D7ECAE); stroke-width: 0.8; stroke-linecap: round; opacity: 0.38; }
-.oak-sym-stem { fill: none; stroke: #57361E; stroke-width: 1.4; stroke-linecap: round; opacity: 0.72; }
-
-.oak-l-air { --lf: var(--leaf-air); --ls: #799B81; --lv: #E6F2E4; }
-.oak-l-air .oak-sym-stem { stroke: #7C927E; opacity: 0.42; }
-.oak-l-deep { --lf: var(--leaf-deep); --ls: #1D3D1F; --lv: #6C9D5B; }
-.oak-l-deep2 { --lf: var(--leaf-deep2); --ls: #183219; --lv: #5C8C4D; }
-.oak-l-mid { --lf: var(--leaf-mid); --ls: #2B5427; --lv: #B9DF8F; }
-.oak-l-mid2 { --lf: var(--leaf-mid2); --ls: #34622C; --lv: #CBE89D; }
-.oak-l-sun { --lf: var(--leaf-sun); --ls: #4B702B; --lv: #E4F4B0; }
-.oak-l-sun-hi { --lf: var(--leaf-sun-hi); --ls: #577C31; --lv: #EEF9C4; }
-
-/* 2.5D Illustrated oak trunk, roots, sweeping boughs & carved bark textures. */
-.wood-ground-shadow { fill: #55422D; opacity: 0.14; }
-.wood-log, .wood-branch {
-  stroke: var(--wood-line, #361E11);
-  stroke-width: 0.85px;
-  stroke-linejoin: round;
-  stroke-opacity: 0.28;
-}
-.wood-root {
-  stroke-width: 0.8px;
-  stroke-opacity: 0.26;
-}
-.wood-twigs {
-  stroke: var(--wood-line, #361E11);
-  stroke-width: 0.55px;
-  stroke-opacity: 0.22;
-}
-.wood-trunk-shade { fill: #2E160A; opacity: 0.24; }
-.wood-trunk-sun { fill: #D39B62; opacity: 0.16; }
-.wood-bark-furrow {
-  fill: none;
-  stroke: #341B0E;
-  stroke-linecap: round;
-  opacity: 0.36;
-}
-.wood-bark-ridge {
-  fill: none;
-  stroke: #C28C5C;
-  stroke-linecap: round;
-  opacity: 0.28;
-}
-.wood-twig-lit { stroke-width: 1.0px; opacity: 0.24; }
-.wood-knot { fill: #2D160B; opacity: 0.42; }
-.wood-knot-ring { fill: none; stroke: #BA8454; stroke-width: 1.3px; stroke-linecap: round; opacity: 0.30; }
-
-.wood-daughter-twig {
-  fill: none;
-  stroke: var(--twig-stroke, #5D3820);
-  stroke-width: 2.1px;
-  stroke-linecap: round;
-}
-.wood-twig-collar {
-  fill: #492A1B;
-  opacity: 0.72;
-}
-.wood-union {
-  fill: none;
-  stroke: var(--wood-hi, #A16B42);
-  stroke-width: 1.8;
-  stroke-dasharray: 4 4;
-}
-
-/* Engraved bold uppercase ancestor names (#FFF4DC) along trunk & boughs. */
-.wood-person { cursor: pointer; outline: none; }
-.wood-inscribed .wood-trunk-name,
-.wood-inscribed .wood-branch-name {
-  fill: var(--inscribed, #FFF4DC);
-  stroke: none;
-  font-family: system-ui, "Segoe UI", "Noto Sans Armenian", sans-serif;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  pointer-events: visiblePainted;
-  filter: drop-shadow(0 1.2px 1.6px rgba(34, 17, 7, 0.86));
-}
-.wood-inscribed:is(:hover, :focus-visible, .wood-selected) :is(.wood-trunk-name, .wood-branch-name) {
-  fill: #FFFFFF;
-  filter: drop-shadow(0 0 3.5px #2D5E3B) drop-shadow(0 1.2px 1.6px rgba(24, 12, 5, 0.92));
-}
-
-/* Cream oval daughter & spouse pills (#FFF6E6). */
-.wood-daughter .wood-tag {
-  fill: var(--paper, #FFF6E6);
-  stroke: var(--tag-border, #8B6446);
-  stroke-width: 1.35;
-  filter: drop-shadow(0 2px 4px rgba(52, 33, 18, 0.22));
-  transition: stroke-width 140ms ease, stroke 140ms ease;
-}
-.wood-daughter .wood-dot {
-  fill: var(--dot, #5AA069);
-  stroke: rgba(45, 94, 59, 0.28);
-  stroke-width: 0.7;
-}
-.wood-photo { clip-path: circle(50%); overflow: hidden; }
-.wood-daughter .wood-name {
-  fill: var(--text, #3A2516);
-  stroke: none;
-  pointer-events: none;
-  white-space: nowrap;
-  font: 650 14px system-ui, "Segoe UI", "Noto Sans Armenian", sans-serif;
-}
-.wood-daughter:is(:hover, :focus-visible, .wood-selected) .wood-tag {
-  stroke: var(--fold-closed, #2D5E3B);
-  stroke-width: 2.3;
-}
-
-/* Compact rounded counter pills: closed = green (+5), expanded = brown (−128). */
-.wood-person .wood-fold { outline: none; cursor: pointer; }
-.wood-person .wood-fold rect {
-  fill: var(--fold-closed, #2D5E3B);
-  stroke: rgba(255, 244, 220, 0.88);
-  stroke-width: 1.1;
-  filter: drop-shadow(0 1.2px 2px rgba(28, 16, 8, 0.45));
-  transition: fill 140ms ease;
-}
-.wood-person .wood-fold:is(:hover, :focus-visible) rect {
-  fill: #1F472B;
-  stroke: #F5D590;
-  stroke-width: 1.5;
-}
-.wood-person .wood-fold text {
-  fill: #FFFFFF;
-  font: 700 11.5px system-ui, "Segoe UI", sans-serif;
-  stroke: none;
-  pointer-events: none;
-  font-variant-numeric: tabular-nums;
-}
-.wood-person .wood-fold[aria-expanded="true"] rect {
-  fill: var(--fold-open, #5A4332);
-  stroke: rgba(242, 214, 152, 0.88);
-}
-.wood-person .wood-fold[aria-expanded="true"]:is(:hover, :focus-visible) rect {
-  fill: #453224;
-  stroke: #F7D996;
-  stroke-width: 1.5;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.anim-off) .wood-bloom {
-    animation: wood-bloom-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-}
-@keyframes wood-bloom-in { from { opacity: 0; } to { opacity: 1; } }
-
-#tree-svg :is(.wood-branch, .wood-bark-furrow, .wood-bark-ridge, .wood-daughter-twig, .wood-twig-collar).is-dimmed { opacity: 0.22 !important; }
-#tree-svg .wood-person.is-dimmed { opacity: 0.42 !important; }
-
-/* Print paper styles (.gen-ink). */
-.gen-ink .wood-tag, .gen-ink .wood-trunk-name, .gen-ink .wood-branch-name { filter: none; }
-.gen-ink .wood-daughter-twig { stroke: #5D3820; }
-.gen-ink .wood-bark-furrow { stroke: #341B0E; opacity: 0.26; }
-.gen-ink .wood-bark-ridge { stroke: #C28C5C; opacity: 0.20; }
-.gen-ink .wood-union { stroke: #A16B42; }
-.gen-ink .wood-person { --text: #3A2516; --paper: #FFF6E6; --inscribed: #FFF4DC; }
-
 /* === css/tree-view.css === */
 #tree-svg[data-layout-mode="radial"], #tree-svg[data-layout-mode="fan"], #mRadialSvg {
   overflow: visible;
@@ -2373,4 +2158,273 @@ body.mobile-tree:not(.bg-dark) .m-tree-radial {
 @media print { #gen-eye { display: none !important; } }
 @media (prefers-reduced-motion:reduce) {
   .gen-controls-hidden body * { transition-duration: 0s !important; }
+}
+
+/* === css/mobile.menu.css === */
+/* Mobile chart switcher */
+.mobile-tree .m-mode-bar {
+  padding: 3px;
+  gap: 3px;
+  border-radius: 24px;
+}
+.mobile-tree .m-mode-btn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 38px;
+  padding: 0;
+  border-radius: 24px;
+  touch-action: manipulation;
+}
+.mobile-tree .m-mode-btn svg { width: 23px; height: 23px; pointer-events: none; }
+.mobile-tree.bg-dark .m-mode-btn.is-active {
+  color: #092e32;
+  background: #79dfc9;
+  box-shadow: 0 1px 5px #031e2940;
+}
+.mobile-tree .m-mode-btn:focus-visible, .m-drawer :focus-visible {
+  outline: 2px solid #20b59c;
+  outline-offset: 2px;
+}
+@media (max-height: 480px) {
+  .mobile-tree .m-top { height: calc(48px + var(--safe-top)); }
+  .mobile-tree .m-mode-btn { height: 34px; }
+}
+@media (max-width: 360px) {
+  .mobile-tree .m-mode-btn { width: 40px; }
+}
+.mobile-tree .m-title-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mobile-tree .m-title { min-width: 0; }
+
+/* Settings drawer */
+.mobile-tree .m-drawer {
+  --sheet: #f3f7f8;
+  --m-card: #fff;
+  --m-text: #122e38;
+  --m-sub: #536f78;
+  --m-border: #dde7e9;
+  --m-accent: #056e64;
+  --tint: #e1f5f0;
+  --danger: #b73848;
+  --track: #edf2f4;
+  --thumb: #fff;
+  --selected: #fff;
+  max-width: 580px;
+  margin-inline: auto;
+  padding: 0 max(14px,var(--edge)) calc(16px + var(--safe-bottom));
+  border: 1px solid var(--m-border);
+  background: var(--sheet);
+  color: var(--m-text);
+  font: 500 14px/1.45 system-ui, "Noto Sans Armenian", sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: var(--m-border) transparent;
+  scroll-padding-top: 68px;
+}
+.mobile-tree.bg-dark .m-drawer {
+  --sheet: #0c202c;
+  --m-card: #142f3e;
+  --m-text: #f0f8fa;
+  --m-sub: #adbfcb;
+  --m-border: #284555;
+  --m-accent: #7ce3cd;
+  --tint: #1b494b;
+  --danger: #ff9ba6;
+  --track: #0c2331;
+  --selected: #285063;
+}
+.m-drawer *, .m-drawer *::after { box-sizing: border-box; }
+.m-drawer :is(button, select, input) { font-family: inherit; }
+.m-drawer [hidden] { display: none !important; }
+.mobile-tree .m-dim { background: #02182280; backdrop-filter: blur(4px); }
+.mobile-tree .m-drawer .m-drawer-header {
+  padding: 16px 0 10px;
+  background: var(--sheet);
+  border: none;
+  gap: 12px;
+  justify-content: space-between;
+}
+.m-drawer .m-drawer-header::before {
+  content: "";
+  position: absolute;
+  inset: 7px auto auto 50%;
+  width: 38px;
+  height: 4px;
+  transform: translateX(-50%);
+  background: var(--m-sub);
+  opacity: .36;
+  border-radius: 8px;
+}
+.mobile-tree .m-drawer .m-drawer-title {
+  font: 750 21px/1.4 system-ui, sans-serif;
+  text-align: start;
+  padding-inline-start: 3px;
+  letter-spacing: -.4px;
+}
+.mobile-tree .m-drawer .m-icon {
+  display: grid;
+  place-items: center;
+  background: var(--m-card);
+  border: 1px solid var(--m-border);
+  border-radius: 50%;
+  padding: 0;
+  box-shadow: none;
+}
+.m-drawer .m-icon svg { width: 19px; }
+.mobile-tree .m-access-slot { padding: 0 0 10px; }
+.mobile-tree #share-banner {
+  background: var(--tint);
+  color: var(--m-text);
+  border: none;
+  border-radius: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.m-menu-block, .m-drawer #m-auth-btn {
+  display: block;
+  padding: 0 14px;
+  background: var(--m-card);
+  border: 1px solid var(--m-border);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.m-menu-heading {
+  margin: 19px 4px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--m-sub);
+}
+.m-drawer .m-menu-row, .m-drawer #m-auth-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 51px;
+  width: 100%;
+  text-align: start;
+  font: 600 14px/1.4 system-ui, sans-serif;
+  text-decoration: none;
+  color: var(--m-text);
+  box-shadow: none;
+}
+.m-drawer .m-menu-row {
+  padding: 6px 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+.m-menu-row > svg { flex: none; width: 20px; color: var(--m-accent); }
+.m-menu-row > span:first-of-type { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.m-drawer :is(.m-menu-row, .m-options, .m-colors) + :is(.m-menu-row, .m-options, .m-colors) {
+  border-top: 1px solid var(--m-border);
+}
+.m-drawer summary { list-style: none; cursor: pointer; }
+.m-drawer summary::-webkit-details-marker { display: none; }
+.m-drawer summary::after, .m-menu-links a::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid var(--m-sub);
+  border-width: 1.5px 1.5px 0 0;
+  margin-inline-end: 5px;
+  transform: rotate(45deg);
+  flex: none;
+}
+.m-drawer summary::after { transform: rotate(135deg); }
+.m-drawer details[open] summary::after { transform: rotate(-45deg); }
+#mClanCount {
+  color: var(--m-accent);
+  background: var(--tint);
+  font-size: 13px;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.m-drawer details[open] { padding-bottom: 14px; }
+.m-drawer .m-hint, .m-options > div[id], #mColorsLabel { color: var(--m-sub); font-size: 13px; font-weight: 600; }
+.m-drawer .m-ln-item, .m-drawer .m-ln-pill:not(.is-active) { background: var(--sheet); }
+.m-drawer .m-ln-item-top { flex-wrap: wrap; overflow-wrap: anywhere; }
+.m-drawer .m-ln-item-edit input, .m-drawer .m-ln-item-btns button:not(.primary),
+.mobile-tree .m-drawer .m-mini-btn { color: var(--m-text); background: var(--m-card); border-color: var(--m-border); }
+.m-drawer .m-ln-actions { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.m-drawer .m-ln-actions .m-mini-btn { white-space: normal; overflow-wrap: anywhere; padding: 8px; font-size: 12px; }
+.m-drawer .m-ln-list { gap: 12px; }
+.m-drawer .m-ln-item-btns button { min-height: 38px; }
+.m-drawer .m-ln-item-btns:not(:has(button:not([hidden]))), .m-drawer .m-ln-actions:not(:has(button:not([hidden]))) { display: none; }
+.m-drawer #mLangSelect {
+  padding: 7px 9px;
+  font-size: 13px;
+  border: none;
+  border-radius: 10px;
+  color: var(--m-accent);
+  font-weight: 650;
+  background: var(--tint);
+}
+.m-drawer .m-switch { width: 47px; height: 28px; border: 0; background: #94a4af; box-shadow: none; }
+.m-drawer .m-switch.is-on { background: #078574; }
+.m-drawer .m-switch::after { width: 22px; height: 22px; background: var(--thumb); box-shadow: 0 1px 4px #0b2a3840; }
+.m-drawer .m-switch.is-on::after { transform: translateX(19px); }
+.m-options { display: grid; gap: 7px; padding-block: 13px 15px; }
+.m-drawer .m-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--track);
+  padding: 4px;
+  border-radius: 14px;
+  margin: 0;
+  border: none;
+  gap: 3px;
+}
+#mBackgroundLabel { margin-top: 6px; }
+.m-drawer .m-seg button {
+  padding: 5px 1px;
+  min-height: 37px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font: 600 12px/1.3 system-ui, sans-serif;
+  border: 0;
+  background: transparent;
+  color: var(--m-sub);
+  border-radius: 10px;
+}
+.m-drawer .m-seg svg { width: 16px; height: 16px; }
+.m-drawer .m-seg button.is-active {
+  background: var(--selected);
+  color: var(--m-accent);
+  box-shadow: 0 1px 5px #0a26331f;
+}
+.m-colors { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; padding: 12px 0 15px; }
+#mColorsLabel { grid-column: 1/-1; }
+.m-colors label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 5px 10px;
+  background: var(--sheet);
+  border-radius: 12px;
+  color: var(--m-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.m-colors .m-color {
+  border: 2px solid var(--m-card);
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--m-border);
+  overflow: hidden;
+  flex: none;
+}
+.m-appearance + .m-menu-links { margin-top: 14px; }
+.m-drawer #m-auth-btn {
+  color: var(--danger);
+  margin-top: 14px;
+  justify-content: center;
+}
+#m-auth-btn svg { color: currentColor; }
+.m-drawer #m-auth-btn span { flex: none; }
+.m-menu-links .m-menu-row:active, .m-menu-block summary:active { color: var(--m-accent); }
+@media (max-width: 360px) {
+  .m-drawer .m-seg button { gap: 3px; font-size: 11px; }
+  .m-colors label { font-size: 12px; padding: 4px 7px; gap: 6px; }
 }
